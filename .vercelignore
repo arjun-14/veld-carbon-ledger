@@ -1,0 +1,13 @@
+tests/
+README.md
+.venv/
+node_modules/
+__pycache__/
+.DS_Store
+.env
+*.zip
+*.nc
+*.tif
+*.tiff
+*.vrt
+ocs_0-30cm_mean/

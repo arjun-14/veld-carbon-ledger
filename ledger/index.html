@@ -472,7 +472,7 @@ button[data-preset="reset"]:hover{background:var(--bg);color:var(--ink);border-c
     <p><b>Over time</b>: from 2025 to 2040 the page runs a year by year loop. The baseline means carrying on as today, so its herd and inputs stay at the baseline column. The scenario starts from the baseline herd and moves toward the scenario column. Rates (weaning rate, mortality, weights, intake, feed and fuel) phase in evenly over the number of years set in the projection settings, 4 by default. Cow numbers do not jump. A cohort model carries cows and replacement heifers forward each year: cows leave at the replacement rate, extra cows are culled over about two years, and a larger herd can only be rebuilt as fast as heifers are retained and reach first calving. With the scenario set equal to the baseline, the loop gives the figure on each card in every year. The figure on each card is the steady state once the changes are fully in place.</p>
     <p><b>Methane over time</b>: GWP* is worked out for every year and needs methane from 20 years earlier, so 2025 needs 2005. The herd 20 years ago, as a share of today, is an input shared by both columns, and the history is assumed to change steadily to today's level. A farm with no history is charged about 4.5 times its annual methane in the first year. The running total is the main chart because annual GWP* values swing.</p>
     <p><b>Soil carbon over time</b>: the 20 year Tier 1 total is spread by a shape. The default is a curve that gains fastest early and still adds up to the same total by year 20; the IPCC convention of an even slice is one click away. The curve is a modelling assumption, not a measured veld rate. After 20 years the Tier 1 gain stops, so 2040 is a reporting cut off, not the point where the soil is full. The soil line is shown as least, central and most. For Tier 1 this uses the IPCC error on each F<sub>MG</sub> factor (two standard deviations, shown as about a 90% range); the 0.95 error comes from the 2006 guidelines. For the literature rate and measured options it is an assumed plus or minus 50%. Soil carbon is kept apart from the gross footprint so each can be read alone. All of it is indicative and not creditable.</p>
-    <p><b>The shaded range</b>: 300 random runs, with the same seed each time so the picture does not shift. Each run draws Ym (±20%), manure methane (±30%) and B₀ (±15%), the N₂O factors (a factor of 2) and the F<sub>MG</sub> errors once and holds them for every year. Veld fire area and the soil response are drawn afresh each year to stand in for weather. The band is the 5th to 95th percentile; the lines are the central run. The weather terms are rough stand ins, and the rate at which veld herds and soils respond is not measured for South Africa, so treat the band as a guide to what matters, not a forecast.</p>
+    <p><b>The shaded range</b>: 1000 random runs, with the same seed each time so the picture does not shift. Each run draws Ym (±20%), manure methane (±30%) and B₀ (±15%), the N₂O factors (a factor of 2) and the F<sub>MG</sub> errors once and holds them for every year. Veld fire area and the soil response are drawn afresh each year to stand in for weather. The band is the 5th to 95th percentile; the lines are the central run. The weather terms are rough stand ins, and the rate at which veld herds and soils respond is not measured for South Africa, so treat the band as a guide to what matters, not a forecast.</p>
     <p><b>District topsoil reference</b>: when a district is chosen, Tier 1 can take SOC<sub>ref</sub> from ISRIC SoilGrids 2.0 (organic carbon stock, 0 to 30 cm, 250 m), averaged over the district. This is a modelled layer, not a measurement, and it replaces the regional default only for the Tier 1 method. The atlas whole profile layers are not used for the Tier 1 maths because they cover about 1 m of soil, and in dry districts they fall below the SoilGrids topsoil figure.</p>
     <p><b>Evidence pack</b>: records the settings, boundary, inputs (marked as default or changed from default), factors, year by year results and checks for the current run, as a printable page that can be saved as a PDF. It keeps emissions and soil carbon removals apart and says plainly that soil carbon is not creditable. It records how a number was produced; it does not make the number verified.</p>
     <p class="hint">Regional defaults (reference SOC 0–30 cm, carrying capacity, digestibility, plausible sequestration band) are starting values for illustration. Replace them with your own soil samples, the DALRRD grazing capacity map and local veld assessments before using the numbers for claims.</p>
@@ -678,174 +678,26 @@ function buildRows(){
 }
 function markDiff(){ FIELDS.forEach(f=>{ if(!f.id) return; const e=document.getElementById("s-"+f.id); if(e) e.classList.toggle("diff", String(state.s[f.id])!==String(state.b[f.id])); }); }
 
-// ---------- model ----------
-const N2O_N=44/28, C_CO2=44/12;
-const ONE={ym:1,man:1,n2o:1,fire:1};
-const LSU = w => Math.pow(w/450,0.75);
-function model(p,g,h,u){
-  const r=REG[g.region], GC=g.ar==="ar5"?28:27, GN=g.ar==="ar5"?265:273, U=u||ONE;
-  const gridF=g.gridF!=null?g.gridF:g.gridStart;
-  const de=p.de, ym=(de<=62?0.07:0.063)*U.ym;
-  const nCows=h?h.cows:p.cows;
-  const bulls=h?h.bulls:p.cows/Math.max(p.bullRatio,1);
-  const weaned=h?h.weaned:p.cows*p.weanPct/100;
-  const kept=p.cows*p.replRate/100;
-  const cohorts=Math.max((p.heiferAge-p.weanAge)/12,0);
-  const heifN=h?h.heif:kept*cohorts;
-  const hWt=(p.weanWt+0.85*p.cowWt)/2, calfWt=(35+p.weanWt)/2, calfDays=p.weanAge*30.4;
-  const classes=[
-    {n:nCows,w:p.cowWt,d:365,i:p.dmi},
-    {n:bulls,w:750,d:365,i:p.dmi},
-    {n:heifN,w:hWt,d:365,i:p.dmi},
-    {n:weaned,w:calfWt,d:calfDays,i:1.0} // forage share of intake before weaning
-  ];
-  let ent=0, manCH4=0, nex=0, lsu=0;
-  classes.forEach(c=>{
-    const dmi=c.w*c.i/100, ge=dmi*18.45;
-    ent += c.n*ge*ym/55.65*c.d;
-    const vs=dmi*(1-de/100)*0.92;
-    manCH4 += c.n*vs*c.d*0.13*0.67*0.0047*U.man;
-    nex += c.n*dmi*(p.cp/100)/6.25*(1-0.07)*c.d;
-    lsu += c.n*LSU(c.w)*c.d/365;
-  });
-  const lickKg=nCows*p.lickKg*p.lickDays;
-  nex += lickKg*p.ureaPct/100*0.46;
-  const exN2O = nex*(0.004 + 0.21*0.010 + r.leach*0.011)*N2O_N*U.n2o;
-  const fertN2O = p.fertN*(0.01 + 0.11*0.010 + r.leach*0.011)*N2O_N*U.n2o;
-  const burnDM=p.burnHa*U.fire*r.fuel*1000*0.74;
-  const fireCH4=burnDM*2.3/1000, fireN2O=burnDM*0.21/1000;
-
-  // methane metric (t CO2e). The fixed GWP* factor here is the steady state figure used on the cards;
-  // the year by year series below builds GWP* from a real emissions history.
-  const ch4Livestock=(ent+manCH4)/1000;
-  let chFactor=GC;
-  if(g.metric==="gwpstar") chFactor = GC*(4.53-4.25*(p.herd20/100));
-  const t = {
-    enteric: ent/1000*chFactor,
-    manure: manCH4/1000*chFactor + exN2O/1000*GN,
-    fire: fireCH4/1000*GC + fireN2O/1000*GN,
-    feed: (p.concT*1.2 + p.hayT*0.2) + lickKg*0.8/1000,
-    energy: (p.diesel*2.68 + p.elec*gridF)/1000,
-    fert: (p.fertN*4)/1000 + fertN2O/1000*GN
-  };
-  const gross=Object.values(t).reduce((a,b)=>a+b,0);
-
-  // soil
-  let soilC=0, rateUsed=0; // t C per year gained (+), averaged over the 20 year window
-  if(g.soil==="tier1"){ soilC=p.area*socRef(g)*(parseFloat(p.fmgTgt)-parseFloat(p.fmgNow))/20; }
-  else if(g.soil==="rate"){ rateUsed = g.rate==="regional"? r.band[1] : RATES[g.rate].v; soilC=p.area*(p.seqFrac/100)*rateUsed; }
-  else if(g.soil==="measured"){ soilC=p.area*p.measRate; }
-  const soil=-soilC*C_CO2;
-  const net=gross+soil;
-
-  // production
-  const sold=h?h.sold:Math.max(weaned*(1-p.mort/100)-kept,0);
-  const culls=h?h.culls:Math.max(kept-p.cows*p.mort/100,0);
-  const lw=sold*p.weanWt+culls*p.cowWt;
-  return {t,gross,soil,net,soilC,rateUsed,lw,sold,culls,lsu,haLsu:p.area/Math.max(lsu,1e-6),
-    ch4t:ch4Livestock, perHaRate: gross/(Math.max(p.area,1)*C_CO2), soilRateHa: soilC/Math.max(p.area,1), weaned, kept};
-}
-
-// ---------- year by year projection, 2025 to 2040 ----------
-const Y0=2025, Y1=2040, NY=Y1-Y0+1;
-const NOGROW=new Set(["cows","area","herd20","fmgNow","fmgTgt","seqFrac","measRate","measDepth"]);
-// IPCC 2019 Table 6.2 errors on the FMG factors: two standard deviations as a share of the mean.
-// The 0.95 (moderately degraded) error is the IPCC 2006 value; the 2019 table extract lists no such class.
-const FERR={"0.70":0.40,"0.95":0.14,"1.00":0,"1.14":0.11};
-const CULLSPEED=0.5, GAIN=0.25, NMC=300;
-function gridAt(g,t){ return g.gridStart*Math.pow(1-g.gridDecl/100,t); }
-// Inputs for year t of the transition: rates move from the baseline column to the scenario column; f runs 0 to 1.
-function paramsAt(b,s,f){ const q=Object.assign({},s); FIELDS.forEach(fl=>{ if(!fl.id||fl.sel||NOGROW.has(fl.id)) return; q[fl.id]=b[fl.id]+(s[fl.id]-b[fl.id])*f; }); return q; }
-// Cohort model for the scenario herd. It starts from today's (baseline) steady state herd. Each year:
-// cows leave at the replacement rate; heifers retained from the weaners wait in a pipeline until first calving
-// (spread over two ages around the age at first calving, so changing that age does not cause a jump);
-// and the farmer retains enough to move cows plus heifers toward the target stock. Extra cows are culled.
-function herdPath(b,s,g){
-  const R=Math.max(1,+g.ramp||1), out=[], co0=Math.max((b.heiferAge-b.weanAge)/12,0);
-  const cl=v=>Math.min(1,Math.max(0,v));
-  let C=b.cows, hp=[]; { const k0=C*b.replRate/100; for(let i=0;i<Math.ceil(co0+1e-9);i++) hp.push(k0*(i===0?1:1-cl(i+1-co0))); }
-  for(let t=0;t<NY;t++){
-    const f=Math.min(1,(t+1)/R), q=paramsAt(b,s,f), x=q.replRate/100, co=Math.max((q.heiferAge-q.weanAge)/12,0), tgt=s.cows;
-    const weaned=C*q.weanPct/100, bulls=C/Math.max(q.bullRatio,1);
-    const heif=hp.reduce((a,v,i)=>a+v*(i===0?Math.min(1,co):1),0);
-    const stock=C+heif, stockT=tgt*(1+x*co);
-    const avail=0.5*weaned*(1-q.mort/100);
-    const kept=Math.min(Math.max(x*tgt+GAIN*(stockT-stock),0),avail);
-    const over=Math.max(C-tgt,0)*CULLSPEED;
-    let enter=0; const rest=hp.map((v,i)=>{ const prev=i===0?0:cl(i+1-co), cum=cl(i+2-co), e=prev>=1?v:v*(cum-prev)/(1-prev); enter+=e; return v-e; });
-    out.push({cows:C,bulls,heif,weaned,kept,sold:Math.max(weaned*(1-q.mort/100)-kept,0),culls:Math.max(x*C-C*q.mort/100,0)+over});
-    C=Math.max(C*(1-x)+enter-over,0);
-    hp=[kept].concat(rest.slice(0,7));
-  }
-  return out;
-}
-// Soil: the 20 year Tier 1 total is spread by a shape. "even" is the IPCC convention; "curve" is front loaded
-// but still adds up to the same total by year 20. The curve is a modelling assumption, not a measured veld rate.
-function soilShape(n,g){ if(n<=0) return 0; if(n>=20) return 1; if(g.shape==="even") return n/20; const k=3/Math.max(+g.t95||20,1); return (1-Math.exp(-k*n))/(1-Math.exp(-k*20)); }
-function soilPath(G20,g,wx){ const a=[]; for(let t=0;t<NY;t++) a.push(-G20*C_CO2*(soilShape(t+1,g)-soilShape(t,g))*(wx?wx[t]:1)); return a; }
-function soilG20(p,g,Fd){ const a=Fd?Fd[String(p.fmgNow)]:parseFloat(p.fmgNow), b=Fd?Fd[String(p.fmgTgt)]:parseFloat(p.fmgTgt); return p.area*socRef(g)*(b-a); }
-// Least and most soil gain over 20 years (t C): about a 90% range.
-function soilRange(p,g,m){ const c=m.soilC*20;
-  if(g.soil==="exclude") return [0,0];
-  if(g.soil==="tier1"){ const fn=parseFloat(p.fmgNow), ft=parseFloat(p.fmgTgt); if(fn===ft) return [c,c];
-    const sn=0.5*(FERR[String(p.fmgNow)]!=null?FERR[String(p.fmgNow)]:0.4)*fn, st=0.5*(FERR[String(p.fmgTgt)]!=null?FERR[String(p.fmgTgt)]:0.4)*ft, sd=Math.hypot(sn,st)*1.645*p.area*socRef(g);
-    return [c-sd,c+sd]; }
-  return [c*0.5,c*1.5];
-}
+// ---------- model: computed by the ledger API ----------
+// The model runs in Python (veld_ledger). One request returns the cards, the 2025 to 2040 series and the
+// Monte Carlo band. The year, the chart view and resizing only redraw from that response.
+const C_CO2=44/12, Y0=2025, Y1=2040, NY=Y1-Y0+1;
 const cumsum=a=>{ let s=0; return a.map(v=>(s+=v)); };
-function pack(gross,soil){ const net=gross.map((v,i)=>v+soil[i]); return {gross,soil,net,cum:cumsum(net),cumGross:cumsum(gross)}; }
-// One pass over 2025 to 2040. d is a random draw for the Monte Carlo, or null for the central run.
-function project(b,s,g,herd,ctx,d){
-  const gm=Object.assign({},g,{metric:"gwp100"}), GC=g.ar==="ar5"?28:27, R=Math.max(1,+g.ramp||1);
-  const sd={b:{non:[],ch4:[]},s:{non:[],ch4:[]}};
-  for(let t=0;t<NY;t++){
-    const gt=Object.assign({},gm,{gridF:gridAt(g,t)});
-    const u=d?{ym:d.u.ym,man:d.u.man,n2o:d.u.n2o,fire:d.fire[t]}:ONE;
-    const mb=model(b,gt,null,u), ms=model(paramsAt(b,s,Math.min(1,(t+1)/R)),gt,herd[t],u);
-    sd.b.non.push(mb.gross-GC*mb.ch4t); sd.b.ch4.push(mb.ch4t);
-    sd.s.non.push(ms.gross-GC*ms.ch4t); sd.s.ch4.push(ms.ch4t);
-  }
-  // GWP* needs methane 20 years earlier for every year: 2005 to 2020 comes from the herd history input,
-  // growing or shrinking steadily to today's baseline level.
-  const E0=sd.b.ch4[0], r=Math.max(+b.herd20,0)/100, star=g.metric==="gwpstar";
-  const hist=y=>E0*Math.pow(r,(Y0-y)/20);
-  const out={};
-  ["b","s"].forEach(k=>{
-    const q=sd[k], gross=q.non.map((nm,t)=>nm+GC*(star?(4.53*q.ch4[t]-4.25*hist(Y0+t-20)):q.ch4[t]));
-    const p=k==="b"?b:s, m=k==="b"?ctx.mbs:ctx.mss;
-    let G; if(g.soil==="exclude") G=0; else if(d&&g.soil==="tier1") G=soilG20(p,g,d.Fd); else G=m.soilC*20*((d&&g.soil!=="tier1")?d.sm:1);
-    out[k]=pack(gross,soilPath(G,g,d?d.soilW:null));
-  });
-  return out;
+const API="/api/ledger";
+let resp=null, respKey="", wantKey="", timer=null, ctl=null, inflight=null, apiErr="";
+function reqKey(){ const gk=Object.assign({},state.g); delete gk.year; delete gk.tlview; return JSON.stringify([state.b,state.s,gk]); }
+function fetchLedger(){
+  const key=reqKey(); clearTimeout(timer); wantKey=key;
+  if(ctl) ctl.abort(); const c=ctl=new AbortController();
+  inflight=fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({b:state.b,s:state.s,g:state.g}),signal:c.signal})
+    .then(async r=>{ const j=await r.json().catch(()=>null); if(!r.ok) throw new Error(j&&typeof j.detail==="string"?j.detail:"The ledger service returned error "+r.status+"."); return j; })
+    .then(j=>{ if(c!==ctl) return null; ctl=null; resp=j; respKey=key; apiErr=""; if(key===reqKey()) render(); return j; },
+          e=>{ if(c!==ctl) return null; ctl=null; wantKey=""; if(e.name!=="AbortError"){ apiErr=e instanceof TypeError||!e.message?"The ledger service could not be reached.":e.message; showApiErr(); } return null; });
+  return inflight;
 }
-function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
-function randn(rnd){ let u=0; while(!u) u=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd()); }
-// Coefficient errors are drawn once per run and held for every year; weather terms are drawn each year.
-function drawOne(rnd){
-  const u={ym:Math.max(0.5,1+0.10*randn(rnd)), man:Math.max(0.3,1+0.17*randn(rnd)), n2o:Math.exp(Math.log(2)/2*randn(rnd))};
-  const Fd={}; Object.keys(FERR).forEach(k=>{ Fd[k]=parseFloat(k)*(1+0.5*FERR[k]*randn(rnd)); });
-  const sm=Math.min(2,Math.max(0,1+0.30*randn(rnd))), fire=[], soilW=[];
-  for(let t=0;t<NY;t++){ fire.push(Math.exp(0.3*randn(rnd)-0.045)); soilW.push(Math.min(3,Math.max(-1,1+0.5*randn(rnd)))); }
-  return {u,Fd,sm,fire,soilW};
-}
-function pct(a,q){ const s=a.slice().sort((x,y)=>x-y), i=(s.length-1)*q, lo=Math.floor(i), hi=Math.ceil(i); return s[lo]+(s[hi]-s[lo])*(i-lo); }
-function monteCarlo(b,s,g,herd,ctx){
-  const rnd=mulberry(20250101), acc={b:{net:[],cum:[]},s:{net:[],cum:[]}};
-  for(let i=0;i<NMC;i++){ const r=project(b,s,g,herd,ctx,drawOne(rnd)); ["b","s"].forEach(k=>{ acc[k].net.push(r[k].net); acc[k].cum.push(r[k].cum); }); }
-  const band=rows=>{ const o=[]; for(let t=0;t<NY;t++){ const col=rows.map(r=>r[t]); o.push([pct(col,.05),pct(col,.5),pct(col,.95),col.reduce((a,v)=>a+v,0)/col.length]); } return o; };
-  return {b:{net:band(acc.b.net),cum:band(acc.b.cum)}, s:{net:band(acc.s.net),cum:band(acc.s.cum)}};
-}
-let mcKey="", mcVal=null;
-function buildSeries(b,s,g,mbs,mss){
-  const herd=herdPath(b,s,g), ctx={mbs,mss}, ser=project(b,s,g,herd,ctx,null);
-  ser.herd=herd;
-  [["b",b,mbs],["s",s,mss]].forEach(([k,p,m])=>{ const rg=soilRange(p,g,m), lo=soilPath(rg[0],g), hi=soilPath(rg[1],g);
-    ser[k].soilLeast=lo; ser[k].soilMost=hi; ser[k].cumLeast=cumsum(lo); ser[k].cumMost=cumsum(hi); });
-  ser.bands=null;
-  if(g.band){ const gk=Object.assign({},g); delete gk.year; delete gk.tlview; delete gk.band;
-    const key=JSON.stringify([b,s,gk]); if(key!==mcKey){ mcVal=monteCarlo(b,s,g,herd,ctx); mcKey=key; } ser.bands=mcVal; }
-  return ser;
-}
+// Resolves to the response for the current inputs, fetching now if needed (used by the capacity preset).
+function ledgerNow(){ const key=reqKey(); if(resp&&respKey===key) return Promise.resolve(resp); if(ctl&&wantKey===key) return inflight; return fetchLedger(); }
+function showApiErr(){ $("#tl-hint").textContent="Could not update. "+apiErr+(resp?" The figures shown are from the last successful run.":""); }
 
 // ---------- credibility ----------
 function checks(p,m,g,label){
@@ -937,9 +789,19 @@ function soilchart(items,W){
   return s+"</svg>";
 }
 let last=null;
+// Inputs changed: ask the API (debounced, older requests aborted). Only the year, view or size changed: redraw.
 function update(){
   save();
-  const g=state.g, mb=model(state.b,g), ms=model(state.s,g), ser=buildSeries(state.b,state.s,g,mb,ms);
+  const key=reqKey();
+  if(resp&&key===respKey){ clearTimeout(timer); if(ctl){ ctl.abort(); ctl=null; } wantKey=key; render(); return; }
+  if(apiErr&&resp) render(); // the service is failing: keep the last results responsive to year and view
+  if(key===wantKey) return;
+  if(ctl){ ctl.abort(); ctl=null; }
+  wantKey=key; clearTimeout(timer); timer=setTimeout(fetchLedger,150);
+}
+function render(){
+  if(!resp) return;
+  const g=state.g, mb=resp.cards.b, ms=resp.cards.s, ser=Object.assign({},resp.series,{bands:resp.bands});
   paintMap(); refreshRef(g);
   { const dd=distOf(g), el=$("#district-note");
     if(!dd){ el.hidden=true; el.innerHTML=""; } else { el.hidden=false;
@@ -978,7 +840,7 @@ function update(){
     if(g.soil==="tier1"&&dd&&tt){ const useD=g.ref!=="regional", reg=REG[g.region].soc; fl.push(["info",useD?`Tier 1 uses the SoilGrids topsoil stock for ${dd.name}: ${fmt(tt[0],1)} t C/ha in the top 30 cm, against ${fmt(reg,0)} for the regional default (${sgn((tt[0]/reg-1)*100,0)}%). It is modelled, not measured, so confirm it with your own samples.`:`Tier 1 uses the regional default of ${fmt(reg,0)} t C/ha. SoilGrids models ${fmt(tt[0],1)} t C/ha for ${dd.name}.`,"ISRIC SoilGrids 2.0, organic carbon stock 0 to 30 cm"]); }
     if(dd&&tt&&tt[2]>=50) fl.push([ms.soilC>0?"warn":"info",`${dd.name} is a dry district. In ${fmt(tt[2],0)}% of its cells the atlas whole profile figure is lower than the SoilGrids topsoil figure, which cannot be right, so the 1990 to 2018 trend is unreliable here. Rely on the topsoil value and on your own sampling.`,"Carbon Sinks Atlas 2018 compared with SoilGrids 0 to 30 cm"]); }
   if(g.soil==="exclude") fl.push(["info",`Soil carbon is excluded. This is the comparable footprint for buyers and inventories; the break-even chart shows what a sequestration claim would have to prove.`,"Sabia et al. 2025; DESTiny (Reinecke et al. 2026)"]);
-  if(g.soil==="tier1") fl.push(["info",`Tier 1 counts the stock change over 20 years and then stops, so ${g.shape==="even"?"it is spread evenly":"the model front loads it on a curve"} and has used ${fmt(soilShape(Y1-Y0+1,g)*100,0)}% of the total by 2040. 2040 is a reporting cut off, not the point where the soil is full. Annual soil credits are not permanent income.`,"IPCC 2019; Conant et al. 2017; FAO (Conant 2010)"]);
+  if(g.soil==="tier1") fl.push(["info",`Tier 1 counts the stock change over 20 years and then stops, so ${g.shape==="even"?"it is spread evenly":"the model front loads it on a curve"} and has used ${fmt(resp.soilUsed2040*100,0)}% of the total by 2040. 2040 is a reporting cut off, not the point where the soil is full. Annual soil credits are not permanent income.`,"IPCC 2019; Conant et al. 2017; FAO (Conant 2010)"]);
   $("#flags").innerHTML = fl.length? fl.map(([lv,t,w])=>`<li class="${lv}"><b class="tag">${lv==="bad"?"Fails":lv==="warn"?"Caution":"Note"}</b><span>${t}<span class="who">${w}</span></span></li>`).join("") : `<li class="info"><b class="tag">Note</b><span>No issues found.</span></li>`;
   { const v=g.tlview==="year";
     $("#tl-hint").textContent= (v?"Net emissions in each year, t CO₂e":"Running total since 2025, t CO₂e")+". Drag the dots to change the year.";
@@ -990,7 +852,7 @@ function update(){
     $("#tl-note").textContent= g.soil==="exclude" ? "" : (g.soil==="tier1" ? "Soil carbon follows the Tier 1 20 year total, to 2044. 2040 is a cut off, not a limit." : "Soil carbon is counted over the 20 year window."); }
   { const nb=fl.filter(f=>f[0]==="bad").length, nw=fl.filter(f=>f[0]==="warn").length, tb=$("#tab-badge");
     tb.textContent= nb?nb+(nb>1?" fails":" fail"):(nw?nw+(nw>1?" cautions":" caution"):""); tb.className="tbadge"+(nb?" bad":""); }
-  last={mb,ms,ser,fl}; refreshPack();
+  last={mb,ms,ser,fl,meta:resp.meta}; refreshPack();
   { const sh=soilShare(state.s,ms,g), el=$("#be-sentence");
     el.textContent= sh.claim>0 ? "The scenario says soil cancels "+fmt(sh.claim,0)+"% of the emissions. This land could manage up to "+fmt(sh.real,0)+"%." : "The scenario counts no soil carbon. This land could cancel up to "+fmt(sh.real,0)+"% at best.";
     el.style.color="var(--ink)";
@@ -1005,6 +867,7 @@ function update(){
   };
   document.querySelectorAll("[data-preset]").forEach(b=>{const p=b.dataset.preset; const act=p==="reset"?on.reset:((p==="graze"||on[p])&&LEV[p].some(f=>String(sb[f])!==String(bb[f]))); b.setAttribute("aria-pressed",act?"true":"false");});
   const gz=document.querySelector("[data-preset=graze]"), noFx=g.soil==="exclude"||g.soil==="measured"; gz.disabled=noFx; gz.title=noFx?"No effect with this soil carbon method":""; if(noFx) gz.setAttribute("aria-pressed","false");
+  if(apiErr) showApiErr();
 }
 
 // ---------- tabs ----------
@@ -1019,7 +882,7 @@ $("#cards").addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e
 const TOOL_VERSION="Veld Carbon Ledger, method version 2026-11-23";
 const SOIL_NAMES={exclude:"Excluded (footprint only)",tier1:"IPCC Tier 1 stock change",rate:"Literature rate",measured:"Measured on farm"};
 function packData(){
-  const {mb,ms,ser,fl}=last, g=state.g, B=state.b, S=state.s, dd=distOf(g), r=REG[g.region], star=g.metric==="gwpstar", GC=g.ar==="ar5"?28:27, GN=g.ar==="ar5"?265:273;
+  const {mb,ms,ser,fl,meta}=last, g=state.g, B=state.b, S=state.s, dd=distOf(g), r=REG[g.region], star=g.metric==="gwpstar", GC=g.ar==="ar5"?28:27, GN=g.ar==="ar5"?265:273;
   const useD=g.soil==="tier1"&&g.ref!=="regional"&&dd&&TOPS[dd.name];
   const refTxt=g.soil!=="tier1"?"Not used by this soil method":(useD?`SoilGrids 2.0 district topsoil, 0 to 30 cm, ${dd.name}: ${socRef(g).toFixed(1)} t C/ha (modelled, not measured)`:`Regional default, ${r.name}: ${socRef(g)} t C/ha`);
   const settings=[
@@ -1031,7 +894,7 @@ function packData(){
     ["Soil response shape",g.soil==="exclude"?"Not applicable":(g.shape==="even"?"Even over 20 years":"Curve toward a new balance, 95% of the response in "+g.t95+" years, same 20 year total")],
     ["Years to phase in changes",String(g.ramp)],["Grid emissions 2025, kg CO2e/kWh",String(g.gridStart)],["Grid emissions fall per year, %",String(g.gridDecl)],
     ["Herd history for GWP*",star?"Herd 20 years ago was "+B.herd20+"% of today, changing steadily to 2025":"Not used"],
-    ["Uncertainty range",g.band?"300 random runs, fixed seed, 5th to 95th percentile":"Off"]
+    ["Uncertainty range",g.band?meta.runs+" random runs, fixed seed, 5th to 95th percentile":"Off"]
   ];
   const boundary={included:["Enteric methane","Dung and urine methane and nitrous oxide on veld","Veld fire methane and nitrous oxide (grass CO2 treated as regrowing)","Purchased feed, concentrate, hay and licks","Diesel and grid electricity","Fertiliser and its nitrous oxide"],
     excluded:["Purchased animals (bulls, replacement heifers)","Transport after the farm gate, feedlot, processing","Machinery and infrastructure manufacture","Land use change","Water, biodiversity and other impacts"],
@@ -1150,15 +1013,16 @@ $("#scn-file").addEventListener("change",e=>{ const f=e.target.files[0]; e.targe
     try{ if(dl) await dl.save({filename:fn,data}); else { const u=URL.createObjectURL(new Blob([data],{type:"application/json"})), a=document.createElement("a"); a.href=u; a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); } scnMsg("Scenario file saved."); }catch(e){ scnMsg("The file was not saved. You can copy the code instead.",true); } }); })();
 
 // ---------- presets ----------
-document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",async()=>{
   const s=state.s, k=b.dataset.preset;
+  if(respKey!==reqKey()) await ledgerNow(); // inputs changed and not yet drawn: read the button state from fresh results
   if(k!=="reset" && b.getAttribute("aria-pressed")==="true"){
     LEV[k].forEach(f=>{s[f]=state.b[f];}); buildRows(); update(); return;
   }
   if(k==="reset") Object.assign(s, JSON.parse(JSON.stringify(state.b)));
   if(k==="eff"){ s.weanPct=Math.max(s.weanPct,78); s.heiferAge=Math.min(s.heiferAge,26); s.mort=Math.min(s.mort,2.5); s.weanWt=Math.max(s.weanWt,215); }
-  if(k==="cap"){ // scale cows so stocking meets capacity
-    for(let i=0;i<30;i++){ const m=model(s,state.g); const ratio=(s.area/s.cap)/m.lsu; s.cows=Math.max(5,Math.round(s.cows*ratio)); }
+  if(k==="cap"){ // scale cows so stocking meets capacity; the API returns the fitted herd size
+    const j=await ledgerNow(); if(!j||j.capFitCows==null) return; s.cows=j.capFitCows;
   }
   if(k==="graze"){ s.fmgTgt = ({"0.70":"0.95","0.95":"1.00","1.00":"1.14","1.14":"1.14"})[String(s.fmgNow)]; s.seqFrac=100; s.cp=Math.max(s.cp,7.5); }
   if(k==="fire"){ s.burnHa=0; }

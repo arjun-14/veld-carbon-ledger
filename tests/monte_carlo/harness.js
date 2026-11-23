@@ -242,6 +242,6 @@ function buildSeries(b,s,g,mbs,mss){
   return ser;
 }
 
-;globalThis.H={state,monteCarlo,herdPath,project,model,setN:(n,s)=>{NMC=n;SEED=s;},FIELDS};
+;globalThis.H={state,monteCarlo,herdPath,project,model,buildSeries,soilShape,setN:(n,s)=>{NMC=n;SEED=s;},FIELDS};
 })();
 module.exports=globalThis.H;
