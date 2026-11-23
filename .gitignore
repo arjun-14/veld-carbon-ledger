@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+__pycache__/
+.venv/
+.env
+
+# Large raster and archive data stays out of git
+*.zip
+*.nc
+*.tif
+*.tiff
+*.vrt
+ocs_0-30cm_mean/

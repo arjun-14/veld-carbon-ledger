@@ -1,0 +1,1195 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Veld Carbon Ledger</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a farm ledger. Inputs on the left as a two-column book (baseline | scenario), the reckoning on the right; stacks on phones. */
+:root{
+  --bg:#f3f4ee; --panel:#fbfbf7; --ink:#1d241c; --muted:#5f6a5b; --rule:#d5d9cc;
+  --accent:#b5651d;          /* veld ochre */
+  --accent-ink:#8a4a10;
+  --sink:#3f7a4a;            /* soil carbon removal */
+  --c-ent:#6b4f3a; --c-man:#a8823b; --c-fire:#c2492f; --c-feed:#5d7f99; --c-energy:#7e6aa0; --c-fert:#4f8f8a;
+  --ok:#2f7a45; --warn:#a86b00; --bad:#b0302a;
+  --ok-bg:#e2efe3; --warn-bg:#f6ead2; --bad-bg:#f5dcd9;
+  --f-disp:"Archivo",system-ui,sans-serif; --f-body:"Archivo",system-ui,sans-serif; --f-num:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media not all{:root:not([data-theme="light"]){
+  --bg:#151a14; --panel:#1c221b; --ink:#e7eadf; --muted:#9aa594; --rule:#323a30;
+  --accent:#e0913f; --accent-ink:#f0b06c; --sink:#6dbb7b;
+  --c-ent:#b08a6c; --c-man:#d6b25e; --c-fire:#e76f53; --c-feed:#86aac6; --c-energy:#a996cc; --c-fert:#73beb7;
+  --ok:#6cc487; --warn:#e3a640; --bad:#ef7a70; --ok-bg:#1f3324; --warn-bg:#3a2e17; --bad-bg:#3d201d; color-scheme:dark}}
+:root[data-theme="dark-disabled"]{
+  --bg:#151a14; --panel:#1c221b; --ink:#e7eadf; --muted:#9aa594; --rule:#323a30;
+  --accent:#e0913f; --accent-ink:#f0b06c; --sink:#6dbb7b;
+  --c-ent:#b08a6c; --c-man:#d6b25e; --c-fire:#e76f53; --c-feed:#86aac6; --c-energy:#a996cc; --c-fert:#73beb7;
+  --ok:#6cc487; --warn:#e3a640; --bad:#ef7a70; --ok-bg:#1f3324; --warn-bg:#3a2e17; --bad-bg:#3d201d; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.settings .field{flex:1 1 170px;max-width:100%}
+select{max-width:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+h1{font-family:var(--f-disp);font-stretch:118%;font-weight:800;font-size:clamp(26px,4vw,38px);line-height:1;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);max-width:62ch;margin:6px 0 0}
+h2{font-family:var(--f-disp);font-stretch:110%;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em;margin:0}
+h3{font-size:13px;font-weight:700;margin:0}
+.settings{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field label,.lab{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;font-stretch:90%}
+select,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:5px 7px;min-width:0}
+input[type=number]{font-family:var(--f-num);font-size:13px;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;font-weight:600;font-size:12px;cursor:pointer;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:4px 11px}
+button:hover{background:var(--ink);color:var(--bg)}
+.main{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.book{background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.book table{width:100%;border-collapse:collapse}
+.book th,.book td{padding:4px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.book thead th{position:sticky;top:0;background:var(--panel);font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:right;z-index:1}
+.book thead th:first-child{text-align:left}
+.book thead th.sc{color:var(--accent-ink)}
+.book td:first-child{width:52%}
+.book td:not(:first-child){width:24%}
+.book .grp td{background:var(--bg);font-family:var(--f-disp);font-stretch:110%;font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;padding-top:10px}
+.book .u{color:var(--muted);font-size:11.5px;margin-left:3px}
+.book td.sc input,.book td.sc select{border-color:color-mix(in srgb,var(--accent) 45%,var(--rule))}
+.book input.diff,.book select.diff{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.book select{width:100%;font-size:12px;padding:4px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;padding:10px 8px;border-bottom:1px solid var(--rule);align-items:center}
+.presets .lab{margin-right:4px}
+.results{display:flex;flex-direction:column;gap:18px;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.sc{border-color:color-mix(in srgb,var(--accent) 55%,var(--rule))}
+.card .head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.big{font-family:var(--f-num);font-size:30px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:12px;color:var(--muted);font-family:var(--f-body)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.5px}
+.kv span:nth-child(even){font-family:var(--f-num);text-align:right;font-variant-numeric:tabular-nums}
+.kv span:nth-child(odd){color:var(--muted)}
+.pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)}
+.delta{font-family:var(--f-num);font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.chartbox{overflow-x:auto}
+svg text{fill:var(--ink);font-family:var(--f-body)}
+svg .mut{fill:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.flags{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.flags li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;font-size:13px;padding:8px 10px;border-radius:4px;border-left:3px solid}
+.flags li.bad{border-color:var(--bad);background:var(--bad-bg)} .flags li.warn{border-color:var(--warn);background:var(--warn-bg)} .flags li.info{border-color:var(--rule);background:var(--bg)}
+.flags b.tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding-top:2px}
+.flags li.bad b.tag{color:var(--bad)} .flags li.warn b.tag{color:var(--warn)} .flags li.info b.tag{color:var(--muted)}
+.flags .who{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.notes{font-size:13px;color:var(--ink)} .notes p{margin:0 0 8px;max-width:72ch}
+.src{font-size:12.5px;display:grid;gap:6px} .src div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px;border-top:1px solid var(--rule);padding-top:6px}
+.src div b{font-weight:600}
+.src div span{color:var(--muted)}
+@media (max-width:600px){.src div{grid-template-columns:minmax(0,1fr)}}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#copied{font-size:12px;color:var(--ok)}
+@media (prefers-reduced-motion:no-preference){.bar{transition:width .25s,x .25s}}
+</style>
+
+<style>
+/* Redesign: farm ledger. Paper, ink, terracotta. Variable names unchanged so the script is untouched. */
+:root{--bg:#f4efe3;--panel:#f4efe3;--ink:#1f2a1c;--muted:#5a5548;--rule:#cfc6ae;--accent:#b5472d;--accent-ink:#8f3520;--sink:#2f6b3a;--ok:#2f6b3a;--warn:#8a5a00;--bad:#a8301f;--ok-bg:#dfe9d6;--warn-bg:#f1ddb0;--bad-bg:#f3d6cc;--f-disp:"Fraunces",Georgia,serif;--f-body:"Source Sans 3",system-ui,sans-serif;--f-num:"IBM Plex Mono",ui-monospace,monospace}
+@media not all{:root:not([data-theme="light"]){--bg:#1a1812;--panel:#1a1812;--ink:#ece6d6;--muted:#a9a28f;--rule:#3a3629;--accent:#e0805f;--accent-ink:#f0a285;--sink:#6dbb7b;--ok:#6cc487;--warn:#e3a640;--bad:#ef7a70;--ok-bg:#1f3324;--warn-bg:#3a2e17;--bad-bg:#3d201d;color-scheme:dark}}
+:root[data-theme="dark-disabled"]{--bg:#1a1812;--panel:#1a1812;--ink:#ece6d6;--muted:#a9a28f;--rule:#3a3629;--accent:#e0805f;--accent-ink:#f0a285;--sink:#6dbb7b;--ok:#6cc487;--warn:#e3a640;--bad:#ef7a70;--ok-bg:#1f3324;--warn-bg:#3a2e17;--bad-bg:#3d201d;color-scheme:dark}
+body{font-size:15px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+h1{font-stretch:100%;font-weight:600;letter-spacing:-.01em;font-size:clamp(28px,4.4vw,44px)}
+h2{font-family:var(--f-body);font-stretch:100%;font-weight:700;font-size:12.5px;letter-spacing:.14em}
+.field label,.lab{font-stretch:100%;letter-spacing:.12em}
+header{border-bottom:3px double var(--ink);padding-bottom:14px}
+.book,.card,.panel{background:transparent;border:0;border-top:1px solid var(--ink);border-radius:0;padding-left:0;padding-right:0}
+.book{padding-top:0}
+.card.sc{border-top:3px solid var(--accent)}
+.cards{gap:32px}
+.big{font-family:var(--f-disp);font-weight:600;font-size:48px;font-variant-numeric:lining-nums tabular-nums}
+.pill{border-radius:2px}
+button{border-radius:2px;text-transform:uppercase;letter-spacing:.07em;font-size:11px}
+input,select{border-radius:2px;background:transparent}
+.book thead th{background:var(--bg)}
+.book .grp td{background:transparent;border-bottom:1px solid var(--ink);font-family:var(--f-body);font-stretch:100%;letter-spacing:.14em}
+.book td:not(:first-child){width:26%}
+.flags li{border-radius:0}
+.main{grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:44px}
+.book{order:1}.results{order:2}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.results{order:1}.book{order:2}}
+.book.compact tr.adv{display:none}
+.verdict{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px 32px;padding:14px 0 16px;border-top:3px solid var(--ink);border-bottom:1px solid var(--rule);background:var(--bg)}
+.vh{font-family:var(--f-disp);font-weight:600;font-size:clamp(22px,3.2vw,34px);line-height:1.15;margin:4px 0 6px;max-width:34ch}
+.vs{margin:0;max-width:72ch;color:var(--muted)}
+.vr{display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:13px;color:var(--muted)}
+.lede{font-family:var(--f-disp);font-size:19px;line-height:1.35;margin:0;max-width:60ch}
+details.more{font-size:12.5px}
+details.more summary,details.about>summary{cursor:pointer;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent-ink);font-weight:700;padding:4px 0}
+details.more .kv{margin-top:6px}
+details.about{border-top:1px solid var(--ink);padding-top:10px}
+details.about[open]>summary{margin-bottom:14px}
+/* Boxed layout: every section is its own rounded card on the paper background */
+:root{--card:#fffdf7;--cardline:#e3dcc8}
+@media not all{:root:not([data-theme="light"]){--card:#232018;--cardline:#3a3629}}
+:root[data-theme="dark-disabled"]{--card:#232018;--cardline:#3a3629}
+header,.book,.card,.panel,.verdict{background:var(--card);border:1px solid var(--cardline);border-radius:12px;padding:18px 20px}
+.book{padding:0;overflow:hidden}
+.card.sc{box-shadow:inset 0 3px 0 var(--accent)}
+.book thead th{background:var(--card)}
+.book .grp td{background:var(--bg);border-bottom:1px solid var(--cardline)}
+.presets{background:var(--card)}
+.cards{gap:16px}.main{gap:16px}.two{gap:16px}.wrap{gap:16px}
+details.about{background:transparent;border:0;padding:0}
+details.about>summary{background:var(--card);border:1px solid var(--cardline);border-radius:12px;padding:14px 20px}
+details.about[open]>summary{margin-bottom:16px}
+/* Greenly theme: off white page, white rounded cards, forest green primary, leaf green accent, rounded sans */
+:root{--bg:#f6f5ec;--card:#fffffd;--cardline:#ebe8dc;--panel:#fffffd;--ink:#14210f;--muted:#6a7165;--rule:#e6e3d6;--accent:#3f7d1f;--accent-ink:#2f6b17;--btn:#173a14;--btn-ink:#fff;--tint:#f1f7e8;--tintline:#d3e4c0;--sink:#3f8f3a;--c-ent:#173a14;--c-man:#d9a441;--c-fire:#e0703a;--c-feed:#9fb27a;--c-energy:#6f8fa8;--c-fert:#c7a98a;--ok:#2e7d32;--ok-bg:#e4f0dc;--warn:#8f5f00;--warn-bg:#fbeccb;--bad:#b3402a;--bad-bg:#f8dcd5;--f-disp:"Plus Jakarta Sans",system-ui,sans-serif;--f-body:"Plus Jakarta Sans",system-ui,sans-serif;--f-num:"Plus Jakarta Sans",system-ui,sans-serif}
+@media not all{:root:not([data-theme="light"]){--bg:#0f150d;--card:#162013;--cardline:#273322;--panel:#162013;--ink:#eef1e6;--muted:#a3ad98;--rule:#273322;--accent:#8fcf5a;--accent-ink:#a8dd78;--btn:#8fcf5a;--btn-ink:#0f150d;--tint:#1b2917;--tintline:#33452c;--sink:#6fcf6a;--c-ent:#7fa86a;--c-man:#e6b95a;--c-fire:#ee8a55;--c-feed:#b6c78f;--c-energy:#86a8c0;--c-fert:#d6bda0;--ok:#7fd488;--ok-bg:#1f3324;--warn:#e3a640;--warn-bg:#3a2e17;--bad:#ef8a7a;--bad-bg:#3d201d}}
+:root[data-theme="dark-disabled"]{--bg:#0f150d;--card:#162013;--cardline:#273322;--panel:#162013;--ink:#eef1e6;--muted:#a3ad98;--rule:#273322;--accent:#8fcf5a;--accent-ink:#a8dd78;--btn:#8fcf5a;--btn-ink:#0f150d;--tint:#1b2917;--tintline:#33452c;--sink:#6fcf6a;--c-ent:#7fa86a;--c-man:#e6b95a;--c-fire:#ee8a55;--c-feed:#b6c78f;--c-energy:#86a8c0;--c-fert:#d6bda0;--ok:#7fd488;--ok-bg:#1f3324;--warn:#e3a640;--warn-bg:#3a2e17;--bad:#ef8a7a;--bad-bg:#3d201d}
+body{font-size:14px}
+h1{font-weight:800;letter-spacing:-.03em;font-size:clamp(26px,4vw,38px);display:flex;align-items:center;gap:10px}
+h1::before{content:"";flex:none;width:36px;height:36px;border-radius:10px;background:var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M20 4C10 4 4 9 4 16c0 1.6.4 3 1 4 1-5 4-8 9-10-4 3-6 6-7 11 8 1 13-5 13-17z'/%3E%3C/svg%3E") center/20px no-repeat}
+h1 span{color:var(--accent)}
+h2{text-transform:none;letter-spacing:0;font-size:15px;font-weight:700}
+.field label,.lab{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;color:var(--muted)}
+header,.book,.card,.panel{border-radius:16px;box-shadow:0 1px 2px rgba(20,33,15,.04)}
+.card.sc{background:var(--tint);border-color:var(--tintline);box-shadow:none}
+.big{font-family:var(--f-disp);font-weight:700;font-size:42px;letter-spacing:-.02em}
+.kv span:nth-child(even){font-family:var(--f-num)}
+.pill{border-radius:999px;text-transform:none;letter-spacing:0;font-weight:600;font-size:12px;padding:3px 10px}
+button{border-radius:999px;border:1px solid var(--cardline);background:var(--card);text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;padding:6px 14px}
+button:hover{background:var(--tint);color:var(--ink)}
+button[data-preset]:not([data-preset="reset"])[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+button[data-preset]:not([data-preset="reset"])[aria-pressed="true"]:hover{background:var(--btn);border-color:var(--btn);color:var(--btn-ink);filter:brightness(1.2)}
+button:disabled{opacity:.45;cursor:not-allowed}
+#copy{background:var(--btn);border-color:var(--btn);color:var(--btn-ink);padding:9px 18px}
+#copy:hover{background:var(--btn);color:var(--btn-ink);filter:brightness(1.2)}
+input,select{border-radius:8px;border-color:var(--cardline);background:var(--card);font-family:var(--f-num)}
+input[type=number]{font-size:13px}
+.book thead th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600}
+.book .grp td{text-transform:none;letter-spacing:0;font-size:13px;font-family:var(--f-body);color:var(--ink)}
+.flags li{border-radius:10px}
+.lede{font-family:var(--f-body);font-size:14.5px;font-weight:400;color:var(--ink);line-height:1.5;max-width:58ch}
+.head2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pill.none{background:var(--bg);color:var(--muted);border:1px solid var(--cardline)}
+.stat b{font-weight:600;font-size:19px}
+.stat .lab{font-weight:400}
+details.more summary,details.about>summary{text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--accent-ink)}
+details.about>summary{border-radius:16px;color:var(--ink);font-weight:700}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.verdict{position:sticky;top:env(safe-area-inset-top,0px);z-index:5}.vh{font-size:20px}.vs{display:none}}
+/* Layout update: use the full screen, equal baseline and scenario columns, settings in their own card */
+.wrap{max-width:none}
+body{padding-left:max(clamp(16px,2.5vw,48px),env(safe-area-inset-left,0px));padding-right:max(clamp(16px,2.5vw,48px),env(safe-area-inset-right,0px))}
+.main{grid-template-columns:minmax(0,clamp(400px,27vw,470px)) minmax(0,1fr)}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.book table{table-layout:fixed}
+.book td:first-child{width:40%}
+.book td:not(:first-child){width:30%}
+.book thead th:not(:first-child){width:30%}
+.book td input,.book td select{display:block;width:100%;height:28px;margin:0;font-size:12.5px;padding:2px 8px}
+.book td select{text-align:right;text-align-last:right}
+.settings{background:var(--card);border:1px solid var(--cardline);border-radius:16px;box-shadow:0 1px 2px rgba(20,33,15,.04);padding:14px 20px;align-items:end;gap:12px 20px}
+.settings .field{flex:1 1 200px}
+.settings select{width:100%;height:34px}
+@media (min-width:1500px){.cards{gap:20px}}
+.chartbox svg{display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:auto}
+.stat{border:1px solid var(--cardline);border-radius:4px;padding:12px 14px;background:var(--bg)}
+.stat .lab{display:block;margin-bottom:4px}
+.stat b{font-size:20px;font-weight:700;letter-spacing:-.01em;display:block;line-height:1.2}
+.stat small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.stat.ok b{color:var(--ok)}.stat.bad b{color:var(--bad)}
+.charts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:16px;align-items:stretch}
+/* 1 title outside a box */
+header{background:none;border:0;box-shadow:none;border-radius:0;padding:4px 2px 0}
+/* 2 roomier lever box */
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 20px}
+.presets .lab{grid-column:1/-1;font-weight:600;color:var(--ink);font-size:13px}
+.presets button{width:100%;text-align:center;padding:8px 10px}
+button[data-preset="reset"]{grid-column:1/-1;margin-left:0}
+.book th,.book td{padding:6px 14px}
+.book thead th{padding-top:10px;padding-bottom:10px}
+.book .grp td{padding-top:14px;padding-bottom:8px}
+.card.sc{border-top-width:1px;box-shadow:none}
+/* near square corners */
+header,.book,.card,.panel,.settings,details.about>summary{border-radius:4px}
+input,select,.flags li,.pill{border-radius:3px}
+h1::before{border-radius:4px}
+/* 4 shared detail toggle */
+.extra{display:none;border-top:1px solid var(--rule);padding-top:8px}
+.cards.detail .extra{display:grid}
+.detailbar{display:flex;justify-content:flex-start}
+#detail-toggle{background:transparent;border:1px solid var(--cardline);color:var(--accent-ink)}
+/* 5 scenario card follows its rating */
+.card.r-ok{background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.card.r-warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.card.r-bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.card.r-ok .pill{background:#fff;color:var(--ok)}.card.r-warn .pill{background:#fff;color:var(--warn)}.card.r-bad .pill{background:#fff;color:var(--bad)}
+/* 6 copy baseline is an action, not a scenario */
+button[data-preset="reset"]{background:transparent;border:1px dashed var(--muted);color:var(--muted);margin-left:auto}
+button[data-preset="reset"]:hover{background:var(--bg);color:var(--ink);border-color:var(--ink)}
+.dmap{background:var(--card);border:1px solid var(--cardline);border-radius:4px}
+.dmap>summary{cursor:pointer;font-weight:700;font-size:15px;padding:14px 20px}
+.dmapbody{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:8px 28px;padding:0 20px 18px;align-items:start}
+@media (max-width:700px){.dmapbody{grid-template-columns:minmax(0,1fr)}}
+#dsvg{display:block;width:100%;height:auto;max-height:340px}
+#dsvg path{outline:none;stroke:var(--card);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer}
+#dsvg path.ov{fill:none;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:default}
+#dsvg #dsel{stroke:var(--btn);stroke-width:3}
+#dsvg #dhov{stroke:var(--ink);stroke-width:2}
+.dside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.dleg .dlt{flex:1 1 100%;font-weight:600;color:var(--ink)}
+.dleg span{display:inline-flex;align-items:center;gap:6px}
+.dleg i{width:14px;height:10px;border-radius:2px;display:inline-block}
+.dhint{margin:0;font-size:12px;color:var(--muted)}
+.dside .dnote{border-top:0;padding-top:0;font-size:13px;color:var(--ink)}
+.dnote{flex:1 1 100%;font-size:12.5px;color:var(--muted);border-top:1px solid var(--rule);padding-top:10px;line-height:1.5}
+.dnote b{color:var(--ink)}
+.dkv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-top:6px}
+.dkv span{color:var(--muted)}
+.dkv b{font-family:var(--f-num,monospace);font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1>Veld <span>Carbon</span> Ledger</h1>
+    <p class="sub">Compare how you farm today with a change, and test whether the carbon claim holds up.</p>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" id="tabbtn-calc" aria-selected="true" aria-controls="tab-calc">Calculator</button>
+  <button type="button" role="tab" id="tabbtn-report" aria-selected="false" aria-controls="tab-report" tabindex="-1">Report <span id="tab-badge" class="tbadge"></span></button>
+</nav>
+<div id="tab-calc" role="tabpanel" aria-labelledby="tabbtn-calc" class="tabpane">
+
+  <section class="settings" aria-label="Calculation settings">
+    <div class="field"><label for="g-region">Region / veld type</label><select id="g-region"></select></div>
+    <div class="field"><label for="g-district">District (optional benchmark)</label><select id="g-district"></select></div>
+    <div class="field" id="g-year-wrap"><label for="g-year">Year</label><div class="yr"><input type="range" id="g-year" min="2025" max="2040" step="1" value="2030" aria-label="Year, 2025 to 2040"><output id="g-year-out" for="g-year">2030</output></div></div>
+    <div class="field"><label for="g-metric">Methane metric</label><select id="g-metric">
+      <option value="gwp100">GWP100</option><option value="gwpstar">GWP* (warming equivalent)</option></select></div>
+    <div class="field"><label for="g-soil">Soil carbon</label><select id="g-soil">
+      <option value="exclude">Exclude (footprint only)</option>
+      <option value="tier1" selected>IPCC Tier 1 stock change</option>
+      <option value="rate">Literature rate</option>
+      <option value="measured">Measured on farm</option></select></div>
+    <div class="field" id="g-ref-wrap" hidden><label for="g-ref">Reference soil carbon (0 to 30 cm)</label><select id="g-ref"></select></div>
+    <div class="field" id="g-rate-wrap"><label for="g-rate">Rate source</label><select id="g-rate"></select></div>
+  </section>
+
+  <details class="dmap" id="dmap" open>
+    <summary>District map</summary>
+    <div class="dmapbody">
+      <svg id="dsvg" viewBox="-10 -10 1630 1439" role="group" aria-label="South Africa district municipalities. Choose one as the benchmark for this farm."></svg>
+      <div class="dside">
+        <div class="dleg" id="dleg"></div>
+        <div class="dnote" id="district-note" hidden></div>
+        <p class="dhint" id="dhint">Click a district to benchmark this farm. Click again to clear.</p>
+      </div>
+    </div>
+  </details>
+
+<style>
+/* Topsoil reference card inside the district note */
+.tsref{display:grid;gap:7px;margin:8px 0 10px;padding:12px 14px;border:1px solid var(--cardline,var(--rule));border-radius:6px;background:var(--bg)}
+.tshead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px}
+.tshead b{font-size:14px}
+.tsrow{display:grid;grid-template-columns:minmax(96px,132px) minmax(0,1fr) 54px;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.tsrow>b{font-family:var(--f-num,monospace);font-weight:500;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.tsbar{height:12px;background:var(--panel,#fff);border:1px solid var(--cardline,var(--rule));border-radius:999px;overflow:hidden}
+.tsbar i{display:block;height:100%;border-radius:999px;background:var(--sink)}
+.tsrow.reg .tsbar i{background:var(--accent);opacity:.6}
+.tsrow.on>span{color:var(--ink);font-weight:700}
+.tsrow.on .tsbar{border-color:var(--ink)}
+.tsfoot{font-size:12px;color:var(--muted);margin:0}
+.chip{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);white-space:nowrap}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.mod{background:var(--bg);color:var(--muted);border:1px solid var(--cardline,var(--rule))}
+#g-ref-wrap select{border-color:color-mix(in srgb,var(--sink) 55%,var(--rule))}
+.yr{display:flex;align-items:center;gap:12px;min-height:32px}
+.yr input[type=range]{padding:0;width:100%;min-width:120px;accent-color:var(--accent);background:transparent;border:0}
+.yr output{font-family:var(--f-num,monospace);font-weight:700;font-size:15px;min-width:4ch;text-align:right;color:var(--accent-ink,var(--ink))}
+#g-year-wrap{flex:1.4 1 220px}
+#timeline-panel .lede{margin:0 0 4px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+#timeline svg{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.proj{margin:10px 0 4px;border:1px solid var(--cardline,var(--rule));border-radius:6px;background:var(--bg)}
+.proj>summary{cursor:pointer;padding:8px 12px;font-size:13px;font-weight:700}
+#timeline-panel{container-type:inline-size}
+.projgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;padding:4px 12px 12px}
+@container (max-width:640px){.projgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:400px){.projgrid{grid-template-columns:minmax(0,1fr)}}
+.projgrid label.chk{grid-column:1/-1}
+.projgrid label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.projgrid label.chk{grid-template-columns:auto 1fr;align-items:center;gap:8px;color:var(--ink)}
+.projgrid input[type=number],.projgrid select{width:100%}
+.rd{width:100%;border-collapse:collapse;margin:10px 0 2px;font-size:12.5px}
+.rd caption{text-align:left;color:var(--muted);font-size:12px;padding-bottom:4px}
+.rd th,.rd td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
+.rd thead th{font-size:11.5px;color:var(--muted);font-weight:600}
+.rd tbody th{text-align:left;font-weight:700}
+.rd td{font-family:var(--f-num,monospace)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin:0}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 16px;font-size:14px;font-weight:700;color:var(--muted);text-transform:none;letter-spacing:0}
+.tabs button:hover{background:none;color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tbadge{margin-left:6px;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
+.tbadge.bad{background:var(--bad-bg);color:var(--bad)}.tbadge:empty{display:none}
+.tabpane{display:flex;flex-direction:column;gap:20px}.tabpane[hidden]{display:none}
+.pilllink{cursor:pointer}.pilllink:hover{text-decoration:underline}
+.tabpane>.panel{min-width:0}#ec-prac,#ec-table,#ec-prices,#ec-infra{overflow-x:auto}
+.eccards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.eccard{border:1px solid var(--rule);border-radius:10px;padding:12px 14px}.eccard .k{font-size:12px;color:var(--muted)}.eccard .v{font-size:21px;font-weight:700;margin:2px 0}.eccard .d{font-size:12px;color:var(--muted);line-height:1.4}
+.ect{width:100%;border-collapse:collapse;font-size:13px}.ect th,.ect td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}.ect th:first-child,.ect td:first-child{text-align:left}
+.ect tr.tot td{font-weight:700}.ect tr.hd td{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding-top:12px}
+.ecp td,.ecp th{text-align:left}.ecp input{width:120px}.ecn{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4;max-width:60ch}
+.stb{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--rule);white-space:nowrap}
+.stb.src{background:#e6f1e4;color:#25562a;border-color:#b9d6b4}.stb.der{background:#e4eef6;color:#1f4a6e;border-color:#b7cfe2}.stb.ph{background:#fbf0d9;color:#7a4b00;border-color:#e6cf9a}.stb.you{background:#ececec;color:#222;border-color:#c9c9c9}
+.hint.warnc{color:#7a4b00}
+.scnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 8px}
+.scnrow input[type=text]{flex:1 1 220px;min-width:0}
+.btnlike{display:inline-block;cursor:pointer;border-radius:999px;border:1px solid var(--cardline);background:var(--card);font-size:12.5px;font-weight:600;padding:6px 14px;color:var(--ink)}
+.btnlike:hover{border-color:var(--ink)}
+#scn-code{width:100%;margin:8px 0;font:12px/1.4 ui-monospace,monospace;box-sizing:border-box}
+#scn-msg.bad{color:#9a2a18}
+.pkdesc{font-size:13.5px;line-height:1.5;color:var(--muted);margin:2px 0 8px}
+.pk h1{font-size:20px;margin:0 0 4px}.pk h2{font-size:14px;margin:16px 0 6px}.pk p,.pk li{font-size:12.5px;line-height:1.45;margin:4px 0}.pk ul{padding-left:18px;margin:4px 0}.pk .m{color:var(--muted)}
+.pk table{width:100%;border-collapse:collapse;font-size:11.5px;margin:4px 0}.pk th,.pk td{border-bottom:1px solid var(--rule);padding:4px 6px;text-align:left;vertical-align:top}.pk th.n,.pk td.n{text-align:right;font-variant-numeric:tabular-nums}
+#pk-det{margin-top:10px}#pk-det>summary{cursor:pointer;font-size:13px;font-weight:700}#pk-prev{max-height:520px;overflow:auto;margin-top:8px;padding:10px 12px;border:1px solid var(--cardline,var(--rule));border-radius:6px;background:var(--panel,#fff)}
+#pack-print{display:none}
+@media print{body.print-pack .wrap{display:none!important}body.print-pack #pack-print{display:block;padding:0 4px}body.print-pack #pack-print h2{break-after:avoid}body.print-pack #pack-print table{break-inside:auto}body.print-pack #pack-print tr{break-inside:avoid}}
+.legend i.dash{background:none;border-top:2px dashed var(--accent);height:0;border-radius:0}
+</style>
+<div class="main">
+  <section class="book" aria-label="Farm inputs">
+    <div class="presets"><span class="lab">Scenario levers</span>
+      <button data-preset="eff" type="button">Herd efficiency</button>
+      <button data-preset="cap" type="button">Stock to capacity</button>
+      <button data-preset="graze" type="button">Planned grazing</button>
+      <button data-preset="fire" type="button">No burning</button>
+      <button data-preset="reset" type="button">Copy baseline</button>
+    </div>
+    <table>
+      <thead><tr><th>Input</th><th>Baseline</th><th class="sc">Scenario</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <section class="results" aria-label="Results">
+    <div class="cards" id="cards"></div>
+    <div class="detailbar"><button id="detail-toggle" type="button" aria-expanded="false">Show more detail</button></div>
+
+    <div class="charts2">
+    <div class="panel">
+      <div class="head" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+        <h2>Where the emissions come from</h2><span class="hint" id="unitnote">t CO₂e per year</span></div>
+      <div class="chartbox" id="chart"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="panel">
+      <div class="head2"><h2>Could soil carbon cancel the emissions?</h2><span class="pill" id="be-pill"></span></div>
+      <p class="lede" id="be-sentence"></p>
+      <div class="chartbox" id="breakeven"></div>
+      <div class="legend"><span><i style="background:var(--sink);opacity:.28"></i>Most the soil could cancel</span><span><i style="background:var(--sink)"></i>What is claimed</span></div>
+      <div class="stats" id="be-stats"></div>
+    </div>
+
+    </div>
+
+    <div class="panel" id="timeline-panel">
+      <div class="head2"><h2>Net emissions over time</h2><span class="hint" id="tl-hint">Running total since 2025, t CO₂e. Drag the dots to change the year.</span></div>
+      <div class="seg" role="group" aria-label="Chart view"><button type="button" data-tl="total" aria-pressed="true">Running total</button><button type="button" data-tl="year" aria-pressed="false">Per year</button></div>
+      <details class="proj" id="proj"><summary>Projection settings</summary><div class="projgrid">
+        <label>Climate values<select id="p-ar"><option value="ar6">AR6 (CH₄ 27, N₂O 273)</option><option value="ar5">AR5 (CH₄ 28, N₂O 265), as in the SA inventory</option></select></label>
+        <label>Years to phase in changes<input type="number" id="p-ramp" min="1" max="10" step="1" inputmode="numeric"></label>
+        <label>Soil response shape<select id="p-shape"><option value="curve">Curve toward a new balance</option><option value="even">Even over 20 years (IPCC Tier 1)</option></select></label>
+        <label>Years to reach 95% of the soil response<input type="number" id="p-t95" min="5" max="60" step="1" inputmode="numeric"></label>
+        <label>Grid emissions in 2025 (kg CO₂e/kWh)<input type="number" id="p-grid" min="0" max="2" step="0.01" inputmode="decimal"></label>
+        <label>Grid emissions fall per year (%)<input type="number" id="p-decl" min="-5" max="10" step="0.5" inputmode="decimal"></label>
+        <label class="chk"><input type="checkbox" id="p-band"><span>Show the 5 to 95% range</span></label>
+      </div></details>
+      <div class="chartbox" id="timeline"></div>
+      <div class="legend"><span><i style="background:var(--ink);opacity:.32"></i>Baseline</span><span><i style="background:var(--accent)"></i>Scenario</span><span id="tl-key"></span><span id="tl-note"></span></div>
+      <div id="tl-read"></div>
+    </div>
+
+  </section>
+</div>
+</div>
+
+<div id="tab-report" role="tabpanel" aria-labelledby="tabbtn-report" class="tabpane" hidden>
+    <div class="panel">
+      <h2>Credibility checks</h2>
+      <ul class="flags" id="flags"></ul>
+    </div>
+
+    <div class="panel" id="scn-panel">
+      <div class="head2"><h2>Scenario</h2><span id="scn-id" class="hint"></span></div>
+      <p class="pkdesc">Save this run, reload it later, or send the code to a colleague so they see the same numbers.</p>
+      <div class="scnrow">
+        <input id="scn-name" type="text" maxlength="80" placeholder="Name this scenario (optional)" aria-label="Scenario name">
+        <button id="scn-save" type="button">Save file</button>
+        <button id="scn-copy" type="button">Copy code</button>
+        <label class="btnlike" for="scn-file">Load file</label><input id="scn-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <span id="scn-msg" class="hint" aria-live="polite"></span>
+      <details id="scn-det"><summary>Load from code</summary><textarea id="scn-code" rows="4" spellcheck="false" aria-label="Scenario code" placeholder="Paste a scenario code here"></textarea><button id="scn-load-code" type="button">Load code</button></details>
+    </div>
+
+    <div class="panel" id="pack-panel">
+      <div class="head2"><h2>Evidence pack</h2><button id="pk-print" type="button">Print or save as PDF</button></div>
+      <p class="pkdesc">A printable record of this run for a buyer, adviser or auditor. Soil carbon is kept apart and marked as not creditable.</p>
+      <span id="pk-msg" class="hint" aria-live="polite"></span>
+      <details id="pk-det"><summary>Preview</summary><div id="pk-prev" class="pk"></div></details>
+    </div>
+
+<details class="about"><summary>About this calculation, and the papers behind it</summary><div class="two">
+  <section class="panel notes">
+    <h2>How it is calculated</h2>
+    <p><b>Enteric methane</b> follows IPCC (2019) Tier 2: dry-matter intake as a share of live weight, gross energy at 18.45 MJ/kg DM, and a methane conversion factor (Ym) of 7.0% when veld digestibility is 62% or lower, 6.3% above that. Classes are cows, bulls, replacement heifers (all cohorts up to first calving) and calves on forage until weaning.</p>
+    <p><b>Dung and urine</b> on veld: methane with MCF 0.47% and B₀ 0.13; N₂O with EF3<sub>PRP</sub> 0.004, plus indirect losses from volatilisation (21%, EF 0.010) and, in wetter regions, leaching (24%, EF 0.011). Urea in winter licks adds to excreted nitrogen.</p>
+    <p><b>Inputs</b>: purchased concentrate 1.2 and hay 0.2 kg CO₂e/kg DM (factors used in the DESTiny SA dairy study), lick 0.8 kg CO₂e/kg, diesel 2.68 kg CO₂/L (combustion), grid electricity 0.94 kg CO₂e/kWh in 2025 (the 2023 South African figure) falling by a set percentage each year, fertiliser N 4 kg CO₂e/kg plus field N₂O. <b>Veld fires</b> count only CH₄ and N₂O; grass CO₂ regrows the next season.</p>
+    <p><b>Metrics</b>: GWP100 uses AR6 values by default (biogenic CH₄ 27, N₂O 273); AR5 values (28, 265), which South Africa's national inventory uses, can be chosen in the projection settings. GWP* converts livestock methane to warming equivalent CO₂: 27 × (4.53·E<sub>t</sub> − 4.25·E<sub>t−20</sub>), the Smith, Cain and Allen (2021) form. A stable herd adds little new warming; a growing herd is penalised. It applies to livestock methane only. Fire methane, N₂O and CO₂ stay at GWP100.</p>
+    <p><b>Soil carbon</b>: Tier 1 uses ΔSOC = area × SOC<sub>ref</sub> × (F<sub>MG</sub> target − F<sub>MG</sub> now) ÷ 20 years, with F<sub>MG</sub> 0.70 degraded (severely), 0.95 fair (moderately degraded), 1.00 nominal, 1.14 improved. The literature-rate option applies a published rate to the share of land under the practice. Measured mode takes your repeat-sampling result.</p>
+    <p><b>Over time</b>: from 2025 to 2040 the page runs a year by year loop. The baseline means carrying on as today, so its herd and inputs stay at the baseline column. The scenario starts from the baseline herd and moves toward the scenario column. Rates (weaning rate, mortality, weights, intake, feed and fuel) phase in evenly over the number of years set in the projection settings, 4 by default. Cow numbers do not jump. A cohort model carries cows and replacement heifers forward each year: cows leave at the replacement rate, extra cows are culled over about two years, and a larger herd can only be rebuilt as fast as heifers are retained and reach first calving. With the scenario set equal to the baseline, the loop gives the figure on each card in every year. The figure on each card is the steady state once the changes are fully in place.</p>
+    <p><b>Methane over time</b>: GWP* is worked out for every year and needs methane from 20 years earlier, so 2025 needs 2005. The herd 20 years ago, as a share of today, is an input shared by both columns, and the history is assumed to change steadily to today's level. A farm with no history is charged about 4.5 times its annual methane in the first year. The running total is the main chart because annual GWP* values swing.</p>
+    <p><b>Soil carbon over time</b>: the 20 year Tier 1 total is spread by a shape. The default is a curve that gains fastest early and still adds up to the same total by year 20; the IPCC convention of an even slice is one click away. The curve is a modelling assumption, not a measured veld rate. After 20 years the Tier 1 gain stops, so 2040 is a reporting cut off, not the point where the soil is full. The soil line is shown as least, central and most. For Tier 1 this uses the IPCC error on each F<sub>MG</sub> factor (two standard deviations, shown as about a 90% range); the 0.95 error comes from the 2006 guidelines. For the literature rate and measured options it is an assumed plus or minus 50%. Soil carbon is kept apart from the gross footprint so each can be read alone. All of it is indicative and not creditable.</p>
+    <p><b>The shaded range</b>: 300 random runs, with the same seed each time so the picture does not shift. Each run draws Ym (±20%), manure methane (±30%) and B₀ (±15%), the N₂O factors (a factor of 2) and the F<sub>MG</sub> errors once and holds them for every year. Veld fire area and the soil response are drawn afresh each year to stand in for weather. The band is the 5th to 95th percentile; the lines are the central run. The weather terms are rough stand ins, and the rate at which veld herds and soils respond is not measured for South Africa, so treat the band as a guide to what matters, not a forecast.</p>
+    <p><b>District topsoil reference</b>: when a district is chosen, Tier 1 can take SOC<sub>ref</sub> from ISRIC SoilGrids 2.0 (organic carbon stock, 0 to 30 cm, 250 m), averaged over the district. This is a modelled layer, not a measurement, and it replaces the regional default only for the Tier 1 method. The atlas whole profile layers are not used for the Tier 1 maths because they cover about 1 m of soil, and in dry districts they fall below the SoilGrids topsoil figure.</p>
+    <p><b>Evidence pack</b>: records the settings, boundary, inputs (marked as default or changed from default), factors, year by year results and checks for the current run, as a printable page that can be saved as a PDF. It keeps emissions and soil carbon removals apart and says plainly that soil carbon is not creditable. It records how a number was produced; it does not make the number verified.</p>
+    <p class="hint">Regional defaults (reference SOC 0–30 cm, carrying capacity, digestibility, plausible sequestration band) are starting values for illustration. Replace them with your own soil samples, the DALRRD grazing capacity map and local veld assessments before using the numbers for claims.</p>
+  </section>
+  <section class="panel">
+    <h2>What the papers contribute</h2>
+    <div class="src" id="sources"></div>
+  </section>
+</div></details>
+</div>
+</div>
+
+<div id="pack-print" class="pk"></div>
+<script>
+(function(){
+const REG = {
+  highveld:{name:"Highveld grassland (650–900 mm)", soc:50, band:[0.05,0.30], leach:0.24, cap:5, de:56, fuel:4.0},
+  montane:{name:"KZN / Drakensberg sourveld (>900 mm)", soc:80, band:[0.10,0.40], leach:0.24, cap:3.5, de:52, fuel:5.0},
+  bushveld:{name:"Mesic bushveld savanna (500–700 mm)", soc:30, band:[0.03,0.20], leach:0, cap:7, de:57, fuel:3.0},
+  kalahari:{name:"Arid savanna / Kalahari (250–450 mm)", soc:15, band:[0,0.05], leach:0, cap:12, de:55, fuel:2.0},
+  karoo:{name:"Nama Karoo (150–350 mm)", soc:10, band:[0,0.03], leach:0, cap:20, de:53, fuel:1.0}
+};
+// District soil carbon, Carbon Sinks Atlas total soil organic carbon layers (CSIR for DEA), t C/ha averaged over each district. [name, province, 1990, 2014, 2018, former name]
+const DIST = [["Alfred Nzo","Eastern Cape",156.64,156.52,154.04,""],["Amathole","Eastern Cape",150.57,150.44,148.83,""],["Buffalo City","Eastern Cape",156.53,156.79,155.09,""],["Chris Hani","Eastern Cape",101.17,101.34,100.74,""],["Joe Gqabi","Eastern Cape",116.47,116.52,115.46,""],["Nelson Mandela Bay","Eastern Cape",92.42,92.68,92.07,""],["OR Tambo","Eastern Cape",161.64,161.47,158.49,""],["Sarah Baartman","Eastern Cape",76.81,77.83,77.71,"Cacadu"],["Fezile Dabi","Free State",62.86,62.98,62.65,""],["Lejweleputswa","Free State",50.63,50.89,50.57,""],["Mangaung","Free State",63.74,63.84,63.42,""],["Thabo Mofutsanyane","Free State",91.21,91.26,90.36,""],["Xhariep","Free State",60.64,60.71,60.47,""],["City of Johannesburg","Gauteng",84.93,85.5,84.46,""],["City of Tshwane","Gauteng",71.01,70.86,70.12,""],["Ekurhuleni","Gauteng",79.29,79.86,78.98,""],["Sedibeng","Gauteng",81.54,81.45,80.93,""],["West Rand","Gauteng",75.06,75.31,74.53,""],["Amajuba","KwaZulu-Natal",112.2,111.98,111.1,""],["Harry Gwala","KwaZulu-Natal",186.87,185.93,185.28,"Sisonke"],["King Cetshwayo","KwaZulu-Natal",174.53,173.99,172.44,"Uthungulu"],["Ugu","KwaZulu-Natal",215.3,214.15,209.31,""],["Umkhanyakude","KwaZulu-Natal",133.73,132.94,132.71,""],["Umzinyathi","KwaZulu-Natal",121.68,121.25,119.99,""],["Zululand","KwaZulu-Natal",121.84,121.38,120.21,""],["eThekwini","KwaZulu-Natal",122.34,122.04,119.87,""],["iLembe","KwaZulu-Natal",159.63,158.54,157.31,""],["uMgungundlovu","KwaZulu-Natal",162.86,162.28,161.79,""],["uThukela","KwaZulu-Natal",118.95,118.52,117.64,""],["Capricorn","Limpopo",66.44,66.58,65.64,""],["Mopani","Limpopo",67.2,67.23,66.67,""],["Sekhukhune","Limpopo",89.16,89.14,87.86,""],["Vhembe","Limpopo",67.43,67.64,67.1,""],["Waterberg","Limpopo",64.25,64.46,63.93,""],["Ehlanzeni","Mpumalanga",108.42,108.45,107.88,""],["Gert Sibande","Mpumalanga",113.14,113.63,111.97,""],["Nkangala","Mpumalanga",92.52,93.03,91.44,""],["Bojanala","North West",63.21,63.5,62.41,""],["Dr Kenneth Kaunda","North West",55.78,56.21,55.31,""],["Dr Ruth Segomotsi Mompati","North West",26.67,26.88,26.5,""],["Ngaka Modiri Molema","North West",31.84,32.06,31.56,""],["Frances Baard","Northern Cape",48.69,48.93,48.9,""],["John Taolo Gaetsewe","Northern Cape",20.18,20.16,20.11,""],["Namakwa","Northern Cape",29.33,29.25,29.12,""],["Pixley ka Seme","Northern Cape",47.39,47.4,47.32,""],["ZF Mgcawu","Northern Cape",14.69,14.68,14.64,""],["Cape Winelands","Western Cape",91.3,91.0,90.34,""],["Central Karoo","Western Cape",49.8,49.83,49.69,""],["City of Cape Town","Western Cape",96.83,97.0,96.31,""],["Garden Route","Western Cape",108.01,107.99,107.52,"Eden"],["Overberg","Western Cape",114.73,114.57,114.3,""],["West Coast","Western Cape",46.97,47.0,46.77,""]];
+function distOf(g){ const i=parseInt(g.district,10); if(isNaN(i)||!DIST[i]) return null; const d=DIST[i]; return {name:d[0],prov:d[1],m90:d[2],m14:d[3],m18:d[4],old:d[5],d:d[4]-d[2],pct:(d[4]/d[2]-1)*100}; }
+// Topsoil (0 to 30 cm) organic carbon stock from ISRIC SoilGrids 2.0, averaged over each district: [topsoil t C/ha, atlas whole profile 2018 t C/ha, % of cells where topsoil exceeds the atlas whole profile figure]
+const TOPS = {"ZF Mgcawu":[16.5,14.7,77],"John Taolo Gaetsewe":[18.5,20.3,71],"Pixley ka Seme":[20.2,47.5,7],"Dr Ruth Segomotsi Mompati":[20.3,26.5,38],"Namakwa":[21.4,28.9,55],"Frances Baard":[22.1,48.7,1],"Central Karoo":[24.0,49.4,39],"Lejweleputswa":[26.0,50.4,2],"Ngaka Modiri Molema":[26.6,31.7,54],"Xhariep":[26.8,59.9,0],"Mangaung":[30.4,63.4,0],"Dr Kenneth Kaunda":[30.5,55.4,11],"Waterberg":[30.6,64.1,10],"Capricorn":[31.1,65.7,6],"Vhembe":[31.1,67.3,4],"Mopani":[31.3,65.5,12],"Bojanala":[33.3,62.6,14],"Fezile Dabi":[35.0,62.7,3],"Sedibeng":[35.3,81.0,0],"City of Tshwane":[35.4,69.7,1],"West Rand":[36.0,75.2,1],"Sarah Baartman":[36.5,78.0,23],"Ekurhuleni":[37.1,78.8,0],"Sekhukhune":[37.1,88.8,3],"West Coast":[37.4,46.4,55],"City of Johannesburg":[38.7,85.6,0],"Nkangala":[38.9,92.0,1],"Chris Hani":[39.3,100.4,0],"Thabo Mofutsanyane":[40.6,90.6,0],"Cape Winelands":[41.0,90.3,15],"Ehlanzeni":[41.0,107.6,0],"Joe Gqabi":[43.0,115.4,0],"Umkhanyakude":[43.9,129.5,0],"Garden Route":[44.5,107.6,9],"Gert Sibande":[44.7,111.9,0],"Amajuba":[46.0,111.4,0],"uThukela":[47.5,115.0,0],"Nelson Mandela Bay":[47.8,90.5,10],"Overberg":[48.6,113.0,1],"City of Cape Town":[49.6,94.1,18],"eThekwini":[49.9,120.8,0],"Umzinyathi":[50.7,121.3,0],"iLembe":[50.8,157.1,0],"King Cetshwayo":[51.8,171.8,1],"Zululand":[51.9,120.4,1],"Amathole":[52.0,149.2,0],"Alfred Nzo":[52.4,154.3,0],"OR Tambo":[52.5,159.2,0],"Ugu":[53.6,208.8,0],"Buffalo City":[55.4,155.0,0],"Harry Gwala":[60.9,185.5,0],"uMgungundlovu":[62.4,160.9,0]};
+function socRef(g){ const i=parseInt(g.district,10); if(g.ref!=="regional" && !isNaN(i) && DIST[i] && TOPS[DIST[i][0]]) return TOPS[DIST[i][0]][0]; return REG[g.region].soc; }
+const DPATH = ["M1256,946L1264,954L1271,952L1277,959L1284,956L1283,959L1287,960L1287,963L1291,963L1290,966L1293,965L1292,968L1296,965L1295,969L1298,968L1298,972L1302,971L1303,975L1307,974L1310,976L1308,978L1312,979L1315,989L1313,992L1318,1000L1304,1018L1287,1008L1285,1005L1275,1004L1274,999L1261,993L1260,988L1263,987L1251,979L1244,989L1246,994L1243,998L1247,997L1246,1000L1244,998L1238,1002L1240,1005L1232,1008L1231,1012L1228,1010L1227,1020L1224,1021L1221,1013L1225,1007L1218,1004L1218,998L1210,988L1204,990L1201,995L1200,992L1196,995L1191,992L1195,991L1191,983L1193,981L1188,981L1187,973L1183,974L1181,968L1176,967L1168,953L1165,953L1165,943L1161,937L1167,932L1167,929L1172,927L1167,923L1161,926L1158,921L1138,915L1137,909L1133,905L1136,902L1146,899L1152,889L1159,891L1166,887L1177,890L1195,885L1211,875L1221,886L1219,895L1221,905L1233,910L1231,906L1237,912L1237,919L1227,924L1224,933L1222,933L1221,935L1224,937L1218,940L1220,943L1225,945L1224,947L1232,945L1240,951Z","M1142,1078L1148,1081L1147,1083L1149,1083L1150,1088L1157,1090L1152,1094L1158,1092L1158,1097L1160,1095L1163,1098L1163,1094L1167,1097L1164,1099L1168,1100L1172,1098L1170,1094L1174,1093L1173,1097L1181,1103L1182,1099L1186,1099L1189,1094L1195,1092L1205,1103L1210,1105L1210,1108L1158,1161L1147,1168L1141,1176L1119,1187L1113,1198L1105,1192L1106,1184L1103,1184L1101,1179L1090,1187L1090,1183L1086,1179L1084,1182L1079,1182L1079,1186L1074,1189L1073,1186L1063,1184L1061,1178L1065,1176L1061,1175L1055,1186L1049,1184L1049,1187L1047,1185L1051,1177L1048,1173L1049,1171L1037,1172L1033,1183L1028,1188L1035,1190L1033,1195L1039,1198L1034,1203L1040,1209L1045,1202L1051,1207L1059,1206L1053,1213L1053,1217L1046,1221L1049,1224L1047,1227L1052,1229L1050,1233L1058,1238L1025,1261L1019,1258L1011,1246L1012,1239L1009,1235L1013,1234L1008,1232L1010,1230L1009,1225L1005,1224L1004,1228L1001,1225L1000,1228L998,1228L1000,1226L996,1220L999,1220L1001,1212L1000,1211L998,1215L995,1210L991,1215L994,1204L992,1209L984,1212L982,1209L979,1211L978,1205L974,1207L975,1201L973,1204L968,1204L968,1199L965,1203L961,1199L956,1202L953,1198L946,1198L946,1191L936,1189L938,1184L943,1184L939,1177L926,1181L923,1178L926,1169L923,1168L932,1158L928,1154L917,1154L914,1146L910,1147L916,1133L934,1123L939,1125L938,1134L969,1133L973,1138L975,1137L982,1141L986,1140L989,1137L987,1132L996,1131L999,1121L1004,1124L1011,1115L1019,1120L1031,1120L1033,1124L1040,1125L1046,1129L1048,1134L1053,1133L1055,1135L1060,1129L1059,1123L1063,1121L1063,1118L1068,1116L1070,1123L1074,1122L1074,1127L1078,1125L1078,1129L1080,1125L1080,1132L1084,1130L1085,1133L1087,1126L1085,1119L1089,1121L1089,1114L1092,1112L1087,1110L1088,1105L1097,1110L1095,1104L1097,1101L1103,1105L1125,1093L1124,1091L1126,1093L1132,1074L1134,1073L1138,1080Z","M1058,1238L1050,1233L1052,1229L1047,1227L1049,1224L1046,1221L1053,1217L1053,1213L1059,1206L1051,1207L1045,1202L1040,1209L1035,1205L1034,1203L1039,1198L1035,1197L1034,1189L1028,1188L1035,1179L1035,1174L1041,1170L1049,1171L1048,1173L1051,1177L1047,1185L1049,1187L1049,1184L1055,1186L1061,1175L1065,1176L1061,1178L1063,1184L1073,1186L1074,1189L1079,1186L1079,1182L1084,1182L1086,1179L1090,1183L1090,1187L1101,1179L1103,1184L1106,1184L1105,1192L1113,1198Z","M1142,1078L1138,1080L1134,1073L1132,1074L1126,1093L1124,1091L1125,1093L1103,1105L1097,1101L1095,1104L1097,1110L1088,1105L1087,1110L1092,1112L1089,1114L1089,1121L1085,1119L1087,1126L1085,1133L1084,1130L1080,1132L1080,1125L1078,1129L1078,1125L1074,1127L1074,1122L1070,1123L1068,1116L1063,1118L1063,1121L1059,1123L1060,1129L1055,1135L1053,1133L1048,1134L1046,1129L1040,1125L1033,1124L1031,1120L1019,1120L1011,1115L1004,1124L999,1121L996,1131L987,1132L989,1138L982,1141L975,1137L973,1138L969,1133L938,1134L939,1125L934,1123L916,1133L910,1147L902,1146L900,1153L888,1149L885,1144L881,1144L877,1137L865,1139L866,1134L861,1130L861,1127L847,1131L839,1125L820,1119L819,1113L824,1104L820,1077L809,1068L805,1071L802,1068L800,1064L794,1062L794,1058L785,1066L781,1065L781,1044L782,1036L786,1034L789,1025L796,1023L800,1026L811,1020L814,1022L813,1017L821,1016L828,1010L843,1007L848,1002L861,1007L865,1004L870,1009L874,1007L880,1012L869,1018L882,1019L883,1035L887,1034L889,1031L894,1034L900,1030L918,1034L922,1027L922,1018L933,1014L934,1009L941,1012L944,1006L950,1005L953,1009L957,1002L962,1002L962,1006L972,1005L974,1008L987,1003L989,1013L984,1017L984,1023L979,1023L981,1032L990,1032L992,1028L1001,1031L1005,1024L1014,1020L1017,1022L1020,1021L1028,1030L1032,1023L1042,1020L1042,1025L1044,1021L1050,1030L1054,1030L1058,1025L1059,1012L1070,1006L1086,1010L1088,1006L1098,1006L1102,1012L1109,1011L1118,1020L1121,1017L1131,1020L1138,1031L1146,1039L1145,1047L1140,1051L1138,1058L1143,1068L1142,1073L1139,1073Z","M1138,915L1158,921L1161,926L1167,923L1172,927L1167,929L1167,932L1161,937L1165,943L1165,953L1173,960L1169,964L1171,965L1174,978L1166,978L1162,992L1157,990L1160,998L1164,995L1164,997L1168,996L1176,999L1173,1005L1176,1008L1174,1007L1169,1012L1163,1011L1155,1015L1153,1019L1157,1024L1148,1033L1146,1038L1138,1031L1131,1020L1121,1017L1118,1020L1109,1011L1102,1012L1098,1006L1088,1006L1086,1010L1070,1006L1059,1012L1058,1025L1054,1030L1050,1030L1044,1021L1042,1025L1042,1020L1032,1023L1028,1030L1020,1021L1017,1022L1014,1020L1005,1024L1001,1031L992,1028L990,1032L981,1032L979,1023L984,1023L984,1017L989,1013L987,1003L974,1008L972,1005L962,1006L962,1002L957,1002L953,1009L950,1005L944,1006L941,1012L934,1009L933,1014L922,1018L922,1027L918,1034L900,1030L894,1034L889,1031L887,1034L883,1035L882,1019L869,1018L880,1012L874,1007L870,1009L863,1003L865,995L870,992L869,987L875,981L872,979L876,976L876,969L872,966L879,957L873,956L872,938L881,938L884,935L886,942L891,940L893,944L900,946L903,940L912,937L912,930L916,934L920,929L932,927L936,929L935,925L938,923L941,929L947,930L949,935L965,933L969,936L968,940L975,944L982,944L982,947L999,941L1004,946L1006,944L1012,944L1012,938L1020,937L1018,930L1026,929L1027,933L1030,927L1035,929L1040,924L1046,928L1049,925L1046,920L1053,920L1048,918L1050,915L1056,915L1051,908L1055,909L1061,906L1088,939L1104,939L1106,944L1123,948L1123,940L1127,938L1129,931L1127,925L1137,920Z","M848,1313L845,1307L847,1303L852,1303L847,1302L850,1301L848,1299L855,1289L855,1285L849,1282L860,1284L859,1279L856,1276L858,1275L859,1267L874,1268L873,1273L879,1275L879,1271L886,1271L890,1275L891,1272L899,1282L906,1279L905,1285L892,1293L885,1301L884,1310L892,1320L881,1322L865,1320Z","M1172,960L1176,967L1187,974L1188,981L1193,981L1191,983L1195,991L1191,992L1196,995L1200,992L1201,995L1207,987L1218,998L1218,1004L1225,1007L1221,1013L1224,1021L1227,1020L1228,1010L1231,1012L1232,1008L1240,1005L1238,1002L1244,998L1246,1000L1247,997L1243,998L1246,994L1244,989L1251,979L1263,987L1260,988L1261,993L1274,999L1275,1004L1285,1005L1284,1007L1303,1018L1285,1038L1276,1039L1254,1061L1243,1066L1235,1078L1227,1084L1210,1106L1195,1092L1189,1094L1186,1099L1182,1099L1181,1103L1173,1097L1174,1093L1170,1094L1172,1098L1168,1100L1164,1099L1167,1097L1163,1094L1163,1098L1160,1095L1159,1097L1158,1097L1159,1096L1158,1092L1152,1094L1157,1090L1150,1088L1149,1083L1147,1083L1148,1081L1143,1080L1139,1073L1142,1073L1143,1068L1138,1060L1138,1053L1145,1047L1144,1041L1148,1033L1156,1026L1157,1023L1153,1019L1154,1017L1163,1011L1169,1012L1174,1007L1176,1008L1173,1005L1176,999L1168,996L1164,997L1164,995L1160,998L1157,990L1162,992L1166,978L1174,978L1171,965L1169,964Z","M902,1146L914,1146L917,1154L928,1154L932,1158L923,1168L926,1169L923,1178L926,1181L939,1177L943,1184L938,1184L936,1189L946,1191L946,1198L953,1198L956,1202L961,1199L965,1203L968,1199L968,1204L973,1204L975,1201L974,1207L978,1205L979,1211L982,1209L984,1212L992,1209L994,1204L992,1215L995,1210L998,1215L1000,1211L999,1220L996,1220L1000,1226L997,1228L1000,1228L1001,1225L1004,1228L1005,1224L1009,1225L1010,1230L1008,1232L1013,1234L1009,1235L1012,1239L1010,1245L1019,1258L1024,1261L1022,1265L962,1292L946,1290L927,1284L905,1285L906,1279L899,1282L891,1272L890,1275L886,1271L879,1271L879,1275L873,1273L874,1268L859,1267L858,1275L856,1276L859,1279L860,1284L857,1285L853,1281L850,1281L849,1282L855,1285L855,1289L848,1299L850,1301L847,1302L852,1303L847,1303L845,1307L848,1313L834,1312L822,1316L820,1325L813,1332L812,1335L816,1338L812,1340L781,1335L771,1328L753,1323L703,1316L702,1307L708,1301L695,1298L695,1294L691,1293L689,1295L680,1294L684,1285L693,1283L695,1278L705,1280L705,1275L698,1269L699,1260L689,1255L676,1255L677,1257L670,1249L655,1249L637,1254L622,1253L618,1250L619,1242L623,1241L638,1214L637,1200L643,1192L653,1190L650,1183L659,1179L677,1186L679,1179L674,1179L672,1172L666,1169L670,1162L662,1141L670,1138L672,1133L679,1137L683,1129L703,1132L703,1120L712,1113L724,1121L737,1114L737,1110L743,1111L747,1106L744,1102L743,1105L743,1100L747,1098L747,1094L751,1094L755,1088L749,1082L744,1082L745,1075L748,1076L751,1072L748,1070L749,1063L760,1066L765,1060L773,1060L772,1058L775,1060L781,1060L781,1065L785,1066L794,1058L794,1062L800,1064L799,1066L805,1071L809,1068L814,1074L818,1074L821,1080L822,1098L824,1104L819,1113L820,1119L839,1125L847,1131L861,1127L861,1130L866,1134L865,1139L877,1137L881,1144L885,1144L892,1151L900,1153Z","M977,546L983,546L983,540L987,534L991,533L994,536L996,531L1005,527L1007,529L1011,525L1016,531L1019,520L1027,527L1042,527L1041,531L1045,533L1055,519L1065,527L1075,517L1075,512L1082,510L1081,507L1087,506L1087,510L1097,509L1101,514L1102,508L1112,508L1113,504L1121,500L1124,503L1125,514L1134,520L1135,525L1140,525L1140,520L1145,529L1146,524L1153,531L1155,529L1155,532L1161,530L1164,539L1167,536L1166,534L1169,536L1170,532L1177,543L1175,546L1183,539L1186,541L1187,538L1182,538L1186,533L1201,542L1202,540L1203,544L1207,542L1210,546L1211,541L1218,539L1223,541L1221,560L1218,563L1220,569L1217,568L1214,572L1212,586L1209,585L1208,589L1203,590L1203,593L1198,591L1197,598L1193,600L1194,606L1187,604L1182,607L1177,598L1175,603L1171,605L1163,594L1146,601L1146,593L1140,591L1127,601L1122,600L1120,607L1109,608L1105,611L1108,641L1101,642L1097,637L1094,640L1090,648L1091,652L1086,654L1090,662L1086,662L1086,668L1080,667L1082,676L1077,679L1071,678L1071,675L1067,678L1065,674L1060,674L1058,666L1062,659L1068,659L1064,650L1059,649L1057,639L1052,642L1051,638L1041,635L1038,639L1038,637L1030,634L1027,625L1030,623L1025,614L1020,612L1024,609L1021,606L1025,601L1020,596L1017,597L1018,593L1011,594L1011,600L1000,597L999,592L1003,592L1003,584L1000,583L999,578L994,579L994,573L1000,573L1000,566L995,564L998,558L995,559L988,553L982,554Z","M909,596L911,603L918,601L920,604L923,603L929,616L934,610L931,608L934,606L933,600L948,591L949,582L954,580L957,582L959,577L967,579L970,577L976,578L969,573L972,568L974,569L974,564L968,557L968,551L972,551L977,546L982,554L988,553L995,559L998,558L995,564L1000,566L1000,573L994,573L994,579L999,578L1000,583L1003,584L1003,592L999,592L1000,597L1011,600L1011,594L1018,593L1017,597L1020,596L1025,601L1021,606L1024,609L1020,612L1025,614L1030,623L1027,625L1030,634L1038,637L1038,639L1041,635L1051,638L1052,642L1057,639L1059,649L1064,650L1068,659L1062,659L1058,666L1060,671L1054,672L1053,677L1049,678L1049,698L1045,702L1048,704L1040,717L1042,717L1039,721L1041,726L1037,732L1042,733L1039,737L1035,728L1031,732L1025,733L1024,730L1012,731L993,768L991,765L988,768L979,754L975,758L969,752L963,756L958,753L959,748L956,746L951,750L943,740L939,740L938,736L933,736L932,733L939,730L932,718L928,718L925,725L928,730L926,735L917,737L919,730L912,730L910,742L906,740L905,745L901,746L881,743L878,740L867,747L849,745L846,750L839,753L836,746L827,746L825,751L815,745L809,747L808,737L818,717L811,715L815,702L813,701L821,681L817,679L815,675L824,673L830,653L835,652L840,636L852,630L851,626L854,622L861,622L866,614L882,610L885,606L892,611L894,603Z","M899,746L905,745L906,740L910,742L912,730L919,730L917,737L926,735L928,730L925,725L928,718L932,718L939,730L932,733L933,736L938,736L939,740L943,740L951,750L956,746L959,748L958,753L963,756L969,752L975,758L979,754L988,768L991,765L993,768L1003,750L1012,749L1015,751L1017,761L1025,766L1020,770L1021,773L1012,778L1013,787L1016,787L1013,794L1015,801L1022,801L1025,797L1029,802L1026,808L1021,802L1016,806L1020,809L1017,812L1019,816L1025,817L1032,823L1027,827L1026,825L1025,830L1021,827L1020,832L1028,840L1039,869L1033,873L1031,871L1027,873L1030,874L1025,879L1018,878L1017,883L1001,873L1005,873L1006,869L1002,866L999,868L1000,857L993,852L998,841L995,836L992,837L991,834L986,839L983,836L986,827L977,831L977,822L972,821L970,824L964,821L961,826L951,824L951,816L947,812L937,808L936,810L931,811L927,804L920,801L920,798L926,795L923,787L915,791L915,785L910,786L908,783L905,786L905,783L899,782L899,777L902,776L898,773L901,770L898,769L898,765L901,760L897,757L899,754Z","M1294,592L1289,594L1291,597L1289,600L1293,601L1296,609L1284,615L1288,620L1287,628L1289,633L1286,634L1285,642L1281,645L1284,649L1281,650L1277,659L1281,670L1281,674L1276,678L1277,681L1263,684L1256,695L1252,694L1244,701L1240,700L1234,707L1236,710L1234,713L1232,711L1228,715L1224,713L1212,716L1202,737L1196,737L1196,730L1186,725L1186,720L1181,714L1175,718L1157,719L1152,728L1137,728L1135,726L1122,740L1120,747L1111,743L1107,746L1106,751L1093,748L1094,753L1090,754L1089,761L1086,760L1085,764L1082,765L1085,768L1082,769L1082,773L1078,775L1079,778L1070,784L1072,788L1067,793L1064,792L1065,795L1062,796L1061,801L1059,800L1060,804L1054,809L1054,813L1049,814L1049,818L1032,823L1025,817L1019,816L1017,812L1020,809L1016,806L1021,802L1026,808L1029,802L1025,797L1022,801L1015,801L1013,794L1016,787L1013,787L1012,779L1021,773L1020,770L1025,766L1017,761L1015,751L1012,749L1003,750L1012,731L1024,730L1025,733L1031,732L1035,728L1039,737L1042,733L1037,732L1041,726L1039,721L1042,717L1040,717L1048,704L1045,702L1049,698L1049,678L1053,677L1054,672L1060,671L1060,674L1065,674L1067,678L1069,675L1077,679L1081,677L1080,667L1086,668L1086,662L1090,662L1086,654L1091,652L1090,648L1094,640L1097,637L1101,642L1108,641L1105,611L1109,608L1120,607L1122,600L1127,601L1140,591L1146,593L1146,601L1163,594L1171,605L1175,603L1177,598L1182,607L1187,604L1194,606L1193,600L1197,598L1198,591L1203,593L1203,590L1208,589L1209,585L1212,586L1214,572L1221,567L1218,563L1221,560L1220,549L1223,541L1224,543L1225,540L1228,547L1226,549L1232,559L1236,556L1243,557L1245,562L1253,564L1253,570L1262,570L1268,578L1267,582L1274,586L1273,590L1280,598L1288,597L1288,593L1290,591Z","M765,830L808,737L809,747L815,745L825,751L827,746L836,746L838,753L846,750L849,745L867,747L878,740L881,743L899,746L899,754L897,757L901,760L898,765L898,769L901,770L898,773L902,776L899,777L899,782L905,783L905,786L908,783L910,786L915,785L915,791L923,787L926,795L920,798L920,801L927,804L931,811L936,810L937,808L947,812L951,816L951,824L961,826L964,821L970,824L972,821L977,822L977,831L986,827L983,836L986,839L991,834L992,837L995,836L998,841L993,852L1000,857L999,868L1002,866L1006,869L1005,873L1001,873L1013,882L1017,883L1018,878L1025,879L1030,874L1027,873L1031,871L1033,873L1039,869L1039,872L1047,877L1049,887L1057,887L1053,895L1055,907L1051,908L1056,915L1050,915L1048,918L1053,920L1046,920L1049,925L1046,928L1040,924L1035,929L1030,927L1027,933L1026,929L1018,930L1020,937L1012,938L1012,944L1006,944L1004,946L999,941L982,947L982,944L975,944L968,940L969,936L965,933L949,935L947,930L941,929L938,923L935,925L936,929L932,927L920,929L916,934L912,930L912,937L903,940L900,946L893,944L891,940L886,942L884,935L872,940L863,931L856,933L850,924L845,924L837,910L831,909L831,900L826,901L822,897L823,894L818,892L808,874L808,868L796,866L795,857L790,859L779,848L774,848L765,836Z","M1144,417L1142,423L1147,425L1141,430L1143,439L1139,439L1136,443L1137,453L1131,455L1134,459L1133,463L1129,465L1120,462L1115,465L1114,470L1118,470L1118,472L1116,476L1111,474L1111,478L1112,479L1113,484L1107,481L1107,478L1100,478L1100,474L1104,472L1101,471L1100,465L1106,465L1107,459L1106,456L1103,459L1099,457L1097,447L1102,448L1107,444L1110,433L1115,432L1118,425L1117,417L1124,414L1125,418L1129,415L1130,418L1136,417L1137,419Z","M1116,409L1122,404L1121,398L1124,397L1121,391L1125,384L1123,380L1125,374L1132,376L1132,373L1126,371L1131,366L1122,359L1124,354L1127,354L1132,359L1138,355L1145,355L1145,351L1150,354L1166,347L1166,350L1178,349L1179,344L1187,343L1191,347L1196,340L1190,332L1199,329L1203,328L1206,341L1204,341L1202,348L1190,353L1191,359L1189,368L1194,390L1197,392L1199,386L1203,388L1202,395L1211,392L1208,388L1213,390L1214,388L1211,379L1207,380L1206,376L1212,372L1214,375L1212,380L1218,375L1221,383L1227,381L1225,377L1228,374L1233,376L1235,372L1237,377L1230,380L1233,388L1223,392L1221,398L1224,399L1219,408L1219,415L1214,413L1212,428L1202,429L1201,425L1189,424L1184,427L1183,433L1179,432L1172,435L1169,432L1172,422L1166,418L1161,421L1158,416L1144,415L1137,419L1136,417L1130,418L1129,415L1125,418L1124,414L1115,414Z","M1131,463L1134,459L1131,455L1137,453L1136,443L1139,439L1143,439L1141,430L1147,425L1142,423L1144,415L1158,416L1161,421L1166,418L1172,422L1169,432L1177,436L1174,441L1177,447L1176,479L1165,473L1162,476L1164,471L1162,469L1160,471L1152,466L1149,468L1150,474L1143,476L1142,472L1140,474L1132,472L1134,466Z","M1096,474L1104,472L1100,474L1100,478L1107,478L1107,481L1113,484L1111,474L1116,476L1118,472L1118,470L1114,470L1115,465L1120,462L1129,465L1133,463L1132,472L1140,474L1142,472L1143,476L1150,474L1149,468L1152,466L1160,471L1162,469L1164,471L1162,476L1165,473L1176,479L1176,451L1178,446L1178,452L1187,455L1187,460L1195,465L1204,462L1210,472L1203,475L1200,485L1188,484L1187,488L1176,483L1176,492L1172,494L1172,497L1163,499L1161,506L1164,511L1155,514L1154,524L1147,523L1145,529L1140,520L1140,525L1135,525L1134,520L1125,514L1121,500L1113,504L1112,508L1102,508L1101,514L1097,509L1087,510L1087,506L1082,506L1084,501L1081,504L1082,492L1091,492L1092,483L1095,484Z","M1062,437L1068,437L1072,409L1091,401L1095,410L1100,408L1100,413L1109,409L1112,405L1115,405L1115,414L1120,417L1117,417L1116,420L1118,423L1117,428L1115,432L1110,433L1107,444L1102,448L1097,448L1100,453L1099,457L1103,459L1106,456L1107,462L1106,465L1100,465L1101,471L1096,474L1095,484L1092,483L1090,493L1082,492L1081,496L1070,494L1067,496L1059,487L1059,492L1049,494L1048,487L1043,487L1042,485L1041,482L1048,480L1044,465L1058,455L1055,440L1061,441Z","M1360,576L1361,585L1365,584L1367,597L1374,602L1379,614L1377,617L1382,619L1381,625L1384,630L1376,630L1377,634L1372,643L1371,649L1374,650L1372,657L1359,656L1353,649L1344,649L1346,653L1339,656L1342,662L1339,665L1334,664L1332,674L1326,670L1327,676L1315,672L1313,676L1296,678L1295,673L1288,668L1280,669L1281,664L1277,659L1281,650L1284,649L1281,645L1285,642L1286,634L1289,633L1287,628L1288,620L1284,615L1296,609L1293,601L1289,600L1291,597L1289,594L1294,592L1297,594L1302,585L1308,586L1310,583L1319,588L1326,585L1332,590L1337,584L1341,587L1345,586L1346,580L1354,580L1354,575Z","M1261,950L1256,946L1240,951L1232,945L1224,947L1225,945L1218,940L1224,937L1221,935L1224,933L1227,924L1237,919L1237,912L1231,906L1233,910L1221,905L1219,895L1221,886L1211,875L1226,866L1225,863L1220,858L1223,856L1222,849L1226,839L1238,836L1238,830L1242,828L1240,822L1241,820L1253,824L1258,831L1262,828L1269,830L1270,834L1273,834L1272,836L1278,837L1277,841L1284,841L1286,846L1290,845L1291,849L1298,849L1297,856L1302,854L1302,857L1310,860L1309,864L1312,863L1311,868L1315,869L1313,871L1317,873L1315,877L1325,882L1332,880L1335,885L1339,884L1342,892L1347,890L1344,897L1346,901L1341,903L1331,922L1328,920L1324,923L1325,932L1320,931L1319,924L1314,924L1310,929L1307,927L1308,931L1303,933L1298,944L1295,940L1289,941L1282,935L1269,936Z","M1471,781L1457,781L1451,774L1449,775L1451,774L1450,772L1444,773L1441,780L1443,781L1437,785L1435,793L1433,786L1429,789L1423,778L1419,776L1419,768L1415,767L1416,771L1414,771L1410,764L1410,757L1404,752L1406,750L1403,748L1400,750L1401,754L1398,754L1397,745L1389,746L1391,741L1385,739L1382,748L1378,745L1381,743L1380,741L1375,742L1371,737L1377,733L1376,730L1382,733L1393,723L1385,719L1393,711L1409,704L1416,717L1421,717L1419,719L1424,722L1431,714L1439,714L1444,705L1452,715L1458,715L1457,711L1463,709L1462,706L1468,707L1468,705L1471,709L1473,706L1477,708L1476,706L1480,705L1481,712L1488,712L1503,710L1505,704L1509,708L1506,708L1508,711L1513,712L1512,717L1517,715L1520,717L1529,717L1528,722L1536,725L1546,721L1540,732L1506,762L1480,772Z","M1318,1000L1313,992L1314,982L1307,977L1310,976L1298,972L1298,968L1295,969L1296,965L1292,968L1293,965L1290,966L1291,963L1287,963L1287,960L1283,959L1284,956L1277,959L1271,952L1264,954L1261,951L1263,946L1269,936L1276,935L1282,935L1289,941L1295,940L1298,944L1303,933L1308,931L1307,927L1310,929L1314,924L1319,924L1320,931L1325,932L1324,923L1328,920L1331,922L1341,903L1346,901L1344,897L1347,890L1353,894L1353,891L1356,892L1358,895L1355,895L1359,897L1361,895L1361,897L1369,896L1370,904L1376,912L1373,920L1338,975Z","M1546,721L1536,725L1528,722L1529,717L1520,717L1517,715L1512,717L1513,712L1508,711L1506,708L1509,708L1505,704L1503,710L1481,712L1478,704L1480,698L1479,689L1490,688L1488,682L1492,668L1500,668L1504,670L1505,658L1513,658L1510,652L1507,622L1511,618L1517,619L1512,588L1519,532L1527,533L1535,540L1539,536L1550,541L1610,545L1603,573L1584,615L1567,687L1554,712L1552,722Z","M1311,682L1315,672L1327,676L1326,670L1332,674L1334,664L1339,665L1342,661L1339,660L1339,656L1346,653L1344,649L1353,649L1359,656L1370,659L1374,650L1382,656L1374,662L1379,670L1376,674L1398,672L1403,678L1405,679L1406,676L1415,682L1403,697L1402,700L1406,698L1406,705L1393,711L1385,719L1393,723L1382,733L1376,730L1377,733L1371,737L1375,742L1380,741L1381,743L1378,745L1382,748L1385,739L1391,741L1389,746L1397,745L1398,754L1401,754L1400,750L1403,748L1406,750L1404,752L1406,758L1400,760L1399,765L1404,768L1408,780L1400,780L1391,787L1395,791L1400,792L1404,796L1403,802L1394,803L1395,798L1392,796L1389,803L1383,790L1379,795L1378,793L1364,798L1359,794L1349,798L1349,793L1342,790L1345,780L1339,779L1341,774L1345,773L1342,772L1342,769L1340,771L1338,763L1342,762L1336,757L1339,734L1333,720L1336,718L1335,712L1343,716L1345,710L1334,700L1330,705L1328,694L1320,695L1320,690Z","M1377,650L1371,649L1372,643L1377,637L1376,630L1384,630L1381,625L1382,619L1377,617L1379,614L1374,602L1367,597L1365,584L1361,585L1362,582L1375,582L1388,578L1398,587L1403,582L1408,582L1410,589L1426,585L1432,590L1443,577L1464,586L1512,589L1517,619L1511,618L1507,622L1510,652L1513,658L1505,658L1504,670L1500,668L1492,668L1488,682L1490,688L1479,689L1480,698L1477,708L1473,706L1471,709L1468,705L1468,707L1462,706L1463,709L1457,711L1458,715L1452,715L1444,705L1439,714L1436,715L1433,713L1427,717L1429,718L1425,722L1421,721L1419,719L1421,717L1416,717L1409,707L1409,704L1406,705L1406,698L1402,700L1415,682L1406,676L1405,679L1403,678L1398,672L1376,674L1379,670L1374,662L1382,656Z","M1421,836L1406,861L1407,870L1389,889L1376,912L1370,904L1369,896L1361,896L1365,891L1363,886L1370,873L1365,869L1364,863L1361,864L1362,854L1360,851L1363,843L1366,844L1368,842L1369,844L1371,838L1376,838L1377,833L1383,834L1386,841L1393,837L1403,838L1405,834L1413,833L1416,828L1421,831Z","M1421,836L1421,831L1416,828L1413,833L1405,834L1403,838L1393,837L1388,841L1385,840L1383,834L1374,833L1379,821L1381,825L1389,816L1393,817L1396,814L1390,807L1392,803L1403,801L1404,796L1400,792L1395,791L1391,787L1400,780L1408,780L1404,768L1399,765L1400,760L1406,755L1410,757L1410,764L1414,771L1416,771L1415,767L1419,768L1419,776L1423,778L1429,789L1433,786L1435,793L1437,785L1443,781L1441,780L1444,773L1450,772L1449,775L1451,774L1457,781L1471,781L1437,816Z","M1375,831L1376,838L1372,837L1368,840L1371,842L1369,844L1368,842L1366,844L1363,843L1360,851L1362,854L1361,864L1364,863L1365,869L1370,873L1363,886L1365,891L1359,897L1355,895L1358,895L1356,892L1353,891L1353,894L1345,889L1342,892L1339,884L1335,885L1332,880L1325,882L1315,877L1317,873L1313,871L1315,869L1311,868L1312,863L1309,864L1310,860L1302,857L1302,854L1297,856L1298,849L1291,849L1290,845L1286,846L1284,841L1277,841L1278,837L1272,836L1273,834L1270,834L1269,830L1262,828L1258,831L1253,824L1240,819L1250,814L1254,803L1268,803L1267,798L1271,793L1273,795L1276,794L1273,797L1278,799L1285,798L1286,791L1283,791L1288,788L1290,790L1295,791L1302,780L1304,781L1306,778L1316,773L1315,770L1318,764L1324,767L1328,763L1331,768L1332,762L1338,759L1341,762L1342,762L1338,763L1340,771L1342,769L1342,772L1345,773L1341,774L1339,779L1345,780L1341,787L1342,790L1349,793L1349,798L1358,794L1362,798L1370,797L1378,793L1379,795L1383,790L1389,803L1389,799L1394,795L1395,799L1390,807L1396,814L1393,817L1389,816L1381,825L1379,821Z","M1281,674L1283,667L1289,669L1295,673L1296,678L1313,676L1311,682L1320,690L1320,695L1328,694L1330,705L1334,700L1345,710L1343,716L1335,712L1336,718L1333,720L1339,734L1337,736L1338,759L1332,762L1331,768L1328,763L1324,767L1318,764L1315,770L1316,773L1306,778L1304,781L1302,780L1295,791L1290,790L1289,787L1283,791L1286,791L1285,798L1275,799L1273,797L1276,794L1273,795L1271,793L1267,798L1268,803L1264,804L1262,801L1256,804L1252,788L1246,785L1247,779L1243,773L1238,774L1234,767L1216,750L1212,754L1207,742L1209,739L1205,736L1202,737L1212,716L1224,713L1228,715L1232,711L1234,713L1236,710L1234,707L1240,700L1244,701L1252,694L1256,695L1263,684L1277,681L1276,678Z","M1231,34L1228,40L1236,48L1249,44L1255,45L1262,60L1259,63L1263,66L1254,86L1255,92L1262,88L1263,95L1267,93L1268,104L1264,105L1265,108L1262,107L1263,117L1266,118L1263,122L1280,123L1279,127L1296,126L1299,133L1296,138L1298,144L1300,141L1307,144L1310,142L1310,146L1323,146L1324,143L1329,143L1330,139L1335,141L1337,136L1341,136L1341,146L1336,151L1338,150L1338,154L1341,158L1340,162L1331,168L1332,171L1324,173L1324,180L1328,187L1323,189L1324,198L1320,200L1320,203L1324,203L1331,208L1338,207L1355,220L1357,226L1363,221L1370,230L1361,234L1368,236L1370,243L1365,245L1360,246L1357,242L1349,243L1347,238L1340,236L1337,232L1320,234L1320,236L1308,239L1307,245L1309,248L1303,259L1296,262L1291,260L1278,278L1264,268L1257,248L1258,244L1236,247L1238,239L1235,233L1239,229L1242,232L1247,231L1249,236L1251,225L1256,222L1256,218L1248,213L1253,208L1242,204L1238,195L1231,192L1233,188L1225,184L1224,189L1221,190L1217,186L1218,182L1222,181L1219,178L1221,166L1227,161L1231,161L1208,130L1203,131L1200,136L1194,138L1194,135L1184,131L1182,127L1175,132L1172,126L1169,126L1166,115L1170,113L1168,106L1164,102L1160,104L1157,97L1158,88L1150,82L1152,81L1148,78L1150,77L1145,71L1152,65L1154,57L1171,45L1188,47L1221,37L1224,33Z","M1370,243L1368,236L1361,234L1370,230L1363,221L1357,226L1355,220L1338,207L1334,209L1324,203L1320,203L1320,200L1324,198L1323,189L1328,187L1324,180L1324,173L1332,171L1331,168L1340,162L1341,158L1338,154L1338,150L1336,151L1341,146L1341,136L1344,136L1342,140L1352,137L1353,134L1361,134L1365,136L1367,143L1370,142L1375,134L1372,128L1379,126L1381,130L1386,127L1392,131L1391,125L1395,121L1402,121L1413,110L1423,113L1428,119L1433,118L1434,123L1442,123L1443,125L1445,123L1449,127L1453,123L1461,129L1475,123L1480,116L1487,118L1487,122L1497,131L1495,160L1507,177L1508,187L1514,206L1525,214L1525,217L1513,217L1506,225L1502,219L1495,224L1492,221L1488,223L1480,219L1475,224L1473,222L1461,227L1455,219L1450,223L1442,224L1447,225L1445,231L1439,235L1439,250L1454,249L1457,256L1449,257L1449,264L1453,263L1458,271L1455,277L1428,279L1428,272L1419,273L1408,264L1394,260L1389,262L1388,259L1386,261Z","M1268,275L1274,274L1278,278L1291,260L1296,262L1303,259L1309,248L1307,245L1309,239L1320,236L1320,234L1330,234L1334,232L1347,238L1347,242L1351,244L1357,242L1360,246L1370,243L1386,261L1388,259L1389,262L1394,260L1408,264L1405,268L1404,280L1402,278L1399,282L1403,291L1394,294L1396,303L1388,311L1388,314L1386,312L1379,313L1379,318L1372,306L1369,306L1370,308L1365,305L1365,309L1361,309L1349,305L1346,320L1349,326L1344,325L1343,335L1338,335L1332,328L1332,330L1327,331L1329,337L1328,359L1316,358L1316,361L1311,363L1307,360L1304,364L1295,361L1279,366L1262,363L1262,359L1254,359L1248,364L1247,359L1240,361L1244,351L1237,353L1237,349L1232,348L1231,345L1233,332L1237,334L1241,330L1237,329L1236,324L1226,324L1222,316L1220,317L1218,311L1223,309L1221,304L1223,302L1225,307L1235,307L1237,315L1246,312L1253,297L1257,294L1255,286L1270,280Z","M1344,136L1337,136L1335,141L1330,139L1329,143L1324,143L1323,146L1310,146L1310,142L1307,144L1300,141L1298,144L1296,138L1299,133L1296,126L1279,127L1280,123L1263,122L1266,118L1263,117L1262,107L1265,108L1264,105L1268,104L1267,93L1263,95L1262,88L1255,92L1254,86L1263,66L1259,63L1262,60L1255,45L1249,44L1236,48L1228,40L1236,25L1236,18L1241,9L1255,8L1262,4L1274,8L1288,4L1294,5L1295,3L1303,3L1307,0L1335,8L1355,23L1366,21L1372,28L1392,25L1407,28L1410,25L1428,24L1454,32L1461,30L1466,35L1472,35L1476,41L1497,131L1482,116L1475,123L1461,129L1453,123L1449,127L1445,123L1443,125L1442,123L1434,123L1433,118L1428,119L1423,113L1413,110L1402,121L1395,121L1391,125L1392,131L1386,127L1381,130L1379,126L1372,128L1375,134L1370,142L1367,143L1365,136L1361,134L1353,134L1352,137L1342,140Z","M1157,349L1153,338L1141,337L1141,330L1137,330L1137,325L1144,324L1150,329L1154,320L1141,315L1141,312L1132,312L1127,309L1123,314L1107,309L1097,312L1091,310L1088,311L1082,323L1076,320L1062,322L1059,317L1055,316L1050,319L1051,316L1048,316L1051,308L1047,306L1044,309L1038,301L1032,299L1031,280L1026,280L1027,286L1006,293L1003,298L990,290L974,289L971,285L971,273L969,272L988,245L995,242L1003,234L1008,234L1016,228L1018,221L1016,212L1023,195L1026,186L1023,184L1026,181L1031,161L1035,165L1038,164L1037,157L1041,156L1043,152L1047,153L1045,148L1051,149L1051,145L1062,141L1065,134L1069,137L1073,133L1074,137L1076,133L1085,133L1089,128L1093,114L1098,116L1102,112L1107,116L1112,110L1110,106L1114,106L1115,103L1126,99L1128,95L1128,87L1138,82L1139,73L1145,71L1150,77L1148,78L1152,81L1150,82L1158,88L1157,97L1160,104L1164,102L1168,106L1170,113L1166,115L1169,126L1172,126L1175,132L1182,127L1184,131L1194,135L1194,138L1200,136L1203,131L1208,130L1231,161L1227,161L1221,166L1219,178L1222,181L1218,182L1217,186L1221,190L1224,189L1225,184L1233,188L1231,192L1238,195L1242,204L1253,208L1248,213L1256,218L1256,222L1251,225L1249,236L1247,231L1242,232L1239,229L1235,233L1238,239L1236,247L1258,244L1257,248L1264,268L1266,272L1269,271L1271,275L1268,275L1270,280L1255,286L1257,294L1253,297L1246,312L1237,315L1235,307L1225,307L1223,302L1214,309L1205,306L1189,316L1192,322L1176,325L1178,330L1166,332L1169,338L1167,338L1174,337L1193,328L1193,331L1190,332L1193,339L1196,339L1195,343L1194,342L1191,347L1187,343L1179,344L1178,349L1171,351L1166,350L1166,347Z","M1525,217L1526,240L1533,253L1535,270L1532,297L1532,352L1529,374L1524,384L1526,403L1517,424L1521,437L1510,441L1467,408L1457,410L1437,429L1430,429L1428,422L1421,429L1405,426L1407,422L1401,419L1398,407L1390,403L1392,399L1387,396L1389,394L1386,385L1380,385L1383,377L1375,374L1372,361L1367,365L1369,370L1362,377L1357,371L1353,374L1350,370L1353,361L1348,361L1347,352L1341,345L1330,362L1327,360L1329,346L1327,331L1332,330L1332,328L1338,335L1343,335L1344,325L1349,326L1346,320L1349,305L1361,309L1365,309L1365,305L1370,308L1369,306L1372,306L1379,318L1379,313L1386,312L1388,314L1388,311L1396,303L1394,294L1403,291L1399,282L1402,278L1404,280L1405,268L1408,264L1419,273L1428,272L1428,279L1455,277L1458,271L1453,263L1449,264L1449,257L1457,256L1454,249L1439,250L1439,235L1445,231L1447,225L1442,224L1450,223L1455,219L1461,227L1473,222L1475,224L1480,219L1488,223L1492,221L1495,224L1502,219L1506,225L1513,217Z","M1362,582L1360,576L1354,575L1354,580L1346,580L1345,586L1341,587L1337,584L1332,590L1326,585L1319,588L1310,583L1308,586L1302,585L1297,594L1290,591L1288,597L1280,598L1273,590L1274,586L1267,582L1268,578L1262,570L1253,570L1253,564L1245,562L1243,557L1236,556L1232,559L1226,549L1227,541L1224,543L1218,539L1211,541L1210,546L1207,542L1203,544L1202,540L1201,542L1186,533L1182,538L1187,538L1186,541L1183,539L1175,546L1177,543L1170,532L1169,536L1166,534L1167,536L1164,539L1162,531L1155,532L1155,529L1153,531L1147,523L1154,524L1155,514L1164,511L1161,506L1163,499L1172,497L1172,494L1176,492L1176,483L1187,488L1188,484L1200,485L1203,475L1210,472L1208,466L1211,464L1213,456L1218,458L1227,453L1236,471L1241,468L1258,469L1260,459L1258,453L1261,451L1269,453L1273,449L1280,454L1278,458L1282,459L1290,458L1295,454L1299,456L1304,452L1305,443L1312,428L1308,423L1311,416L1324,423L1324,419L1340,413L1345,415L1347,411L1352,414L1349,419L1354,425L1358,420L1367,420L1371,412L1373,411L1373,414L1377,411L1374,408L1377,404L1386,411L1383,407L1390,403L1398,407L1401,419L1407,422L1405,426L1421,429L1428,422L1430,429L1437,429L1418,466L1411,472L1402,488L1399,520L1400,530L1408,524L1410,532L1416,538L1414,547L1416,552L1431,572L1443,577L1432,590L1426,585L1410,589L1408,582L1403,582L1398,587L1388,578L1375,582Z","M1175,434L1183,433L1184,427L1189,424L1201,425L1202,429L1212,428L1214,413L1219,415L1219,408L1224,399L1221,398L1223,392L1233,388L1230,380L1237,377L1235,372L1233,376L1228,374L1225,377L1227,381L1221,383L1218,375L1212,380L1214,375L1212,372L1206,376L1207,380L1211,379L1214,388L1213,390L1208,388L1211,392L1202,395L1203,388L1199,386L1197,392L1195,391L1189,375L1190,353L1202,348L1204,341L1206,341L1203,328L1193,331L1193,328L1174,337L1167,338L1169,338L1166,332L1178,330L1176,325L1192,322L1189,316L1205,306L1214,309L1222,305L1223,309L1218,311L1220,317L1222,316L1226,324L1236,324L1237,329L1241,330L1237,334L1233,332L1231,345L1232,348L1237,349L1237,353L1244,351L1240,361L1247,359L1248,364L1254,359L1262,359L1262,363L1279,366L1295,361L1304,364L1309,360L1311,363L1316,361L1316,358L1321,357L1330,362L1341,345L1347,352L1348,361L1353,361L1350,370L1353,374L1357,371L1362,377L1369,370L1367,365L1372,361L1375,374L1383,377L1380,385L1386,385L1389,394L1387,396L1392,399L1389,404L1387,403L1383,407L1386,411L1377,404L1374,408L1377,411L1373,414L1373,411L1371,412L1367,420L1358,420L1354,425L1349,419L1352,414L1347,411L1345,415L1340,413L1324,419L1324,423L1311,416L1308,423L1312,428L1305,443L1304,452L1299,456L1295,454L1290,458L1282,459L1278,458L1280,454L1273,449L1269,453L1261,451L1258,453L1260,459L1258,469L1241,468L1236,471L1227,453L1218,458L1213,456L1211,464L1208,466L1206,466L1204,462L1195,465L1187,460L1187,455L1178,452L1178,446L1174,441Z","M1153,338L1157,352L1150,354L1145,351L1145,355L1138,355L1133,358L1124,354L1122,359L1131,366L1126,371L1132,373L1132,376L1125,374L1123,380L1125,384L1121,391L1124,397L1121,398L1123,403L1119,405L1120,407L1114,409L1115,405L1112,405L1109,409L1100,413L1100,408L1095,410L1091,401L1087,403L1081,407L1072,409L1068,437L1043,432L1035,434L1035,439L1032,439L1034,434L1030,438L1031,434L1019,426L1018,431L1011,429L1007,432L1002,415L997,414L985,398L973,394L978,384L978,378L975,378L977,374L978,375L978,370L978,367L973,365L971,368L969,364L974,343L968,342L970,325L966,317L970,316L973,308L973,295L977,293L974,289L990,290L1003,298L1006,293L1027,286L1026,280L1031,280L1032,299L1038,301L1044,309L1047,306L1051,308L1048,316L1051,316L1050,319L1055,316L1059,317L1062,322L1076,320L1082,323L1088,311L1091,310L1097,312L1107,309L1123,314L1127,309L1132,312L1141,312L1141,315L1154,320L1150,329L1144,324L1137,325L1137,330L1141,330L1141,337Z","M999,434L1011,429L1018,431L1019,426L1031,434L1030,438L1034,434L1032,439L1035,439L1035,434L1043,432L1062,437L1061,441L1055,440L1058,455L1044,465L1048,480L1041,482L1043,487L1048,487L1049,494L1059,492L1059,487L1067,496L1070,494L1081,496L1081,504L1084,501L1081,507L1082,510L1075,512L1075,517L1065,527L1057,519L1054,519L1045,533L1041,531L1042,527L1027,527L1019,520L1016,531L1011,525L1008,529L1005,527L996,531L994,536L991,533L987,534L983,540L983,546L978,544L972,551L968,551L967,553L974,564L974,569L972,568L969,573L976,578L970,577L967,579L959,577L957,582L954,580L949,582L948,591L933,600L934,606L931,608L934,611L928,615L923,603L920,604L918,601L911,603L909,590L901,593L900,586L906,583L906,577L896,575L908,574L903,557L892,558L887,553L888,549L895,544L890,530L907,522L909,526L915,522L915,519L917,523L932,515L934,518L937,508L945,504L944,501L953,499L951,487L959,484L964,478L974,476L972,471L976,469L974,465L982,460L980,452L985,450L981,442L989,438L988,430L997,428Z","M893,529L890,532L895,544L888,549L887,553L892,558L903,557L908,574L896,575L906,577L906,583L900,587L901,593L909,590L909,596L894,603L892,611L885,606L882,610L866,614L861,622L854,622L851,626L852,630L840,636L835,652L825,654L823,657L811,637L832,611L827,609L808,611L806,600L804,601L804,604L796,607L797,615L794,621L798,628L789,633L791,645L784,649L782,655L773,648L775,643L765,635L774,620L770,618L773,612L769,609L740,616L739,612L741,603L734,601L734,596L738,573L719,562L727,542L733,539L726,522L721,518L716,517L714,521L678,505L687,491L675,482L656,477L657,460L651,453L660,438L650,436L652,428L664,432L667,423L637,421L635,434L627,433L627,440L620,439L610,474L600,469L599,437L592,437L592,434L596,432L596,425L601,425L603,414L600,412L606,404L602,400L610,389L611,385L608,382L613,380L609,377L613,371L612,366L618,366L618,359L624,354L625,349L628,349L628,345L630,346L633,344L635,348L648,342L663,343L669,346L674,342L677,350L683,350L686,355L689,353L691,359L694,357L698,362L700,360L704,366L710,368L708,371L716,375L718,380L722,381L725,379L729,380L728,383L731,381L733,383L743,378L743,380L750,382L754,389L756,387L756,391L760,389L763,394L774,392L776,393L774,398L794,413L791,414L808,439L809,443L804,444L811,458L811,464L813,465L818,462L820,468L826,465L834,476L831,477L834,483L844,479L850,490L844,493L840,512L842,511L847,517L853,511L859,520L867,517L875,524L883,526L890,517L888,524L893,522Z","M971,285L977,293L973,295L973,308L970,316L966,317L970,325L968,342L974,343L969,364L971,368L973,365L978,367L978,370L978,375L977,374L975,378L978,378L978,384L973,394L985,398L997,414L1002,415L1007,432L999,434L997,428L988,430L989,438L981,442L985,450L980,452L982,460L974,465L976,469L972,471L974,476L964,478L959,484L951,487L953,499L944,501L945,504L937,508L934,518L932,515L917,523L915,519L915,522L909,526L907,522L896,527L894,529L893,522L888,524L890,517L883,526L875,524L867,517L859,520L853,511L847,517L839,510L844,493L850,490L844,479L834,483L831,477L834,476L826,465L820,468L818,462L813,465L811,464L811,458L804,444L809,443L808,439L791,414L794,413L774,398L776,393L796,402L800,399L807,402L817,400L829,391L835,391L839,395L859,396L869,392L885,381L893,363L897,342L916,301L913,283L924,282L968,270L971,273Z","M695,627L769,609L773,612L770,618L774,620L765,635L775,643L773,648L782,655L784,649L791,645L789,633L798,628L794,621L797,615L795,610L797,605L804,604L804,601L806,600L808,611L827,609L832,611L811,637L823,657L825,654L830,653L824,673L815,675L817,679L821,681L813,701L815,702L811,715L818,717L798,759L794,762L793,759L780,762L780,759L773,756L769,750L761,748L756,751L753,744L757,738L742,733L738,727L736,719L742,712L739,707L735,712L726,713L731,719L728,720L707,704L714,689L715,684L712,683L719,659L710,655L714,647L694,635L690,636L689,632Z","M592,437L599,437L600,469L610,474L620,439L627,440L627,433L635,434L637,421L667,423L664,432L652,428L650,436L660,438L651,453L657,460L656,477L675,482L687,491L678,505L714,521L716,517L721,518L726,522L733,539L727,542L719,562L738,573L734,601L741,603L739,612L740,616L695,627L676,641L673,636L668,639L666,635L658,640L643,642L642,634L637,634L634,630L631,635L626,634L610,645L598,646L597,640L606,639L604,635L612,634L607,630L614,628L600,610L603,609L604,586L599,586L600,574L596,574L600,565L597,562L586,566L566,565L564,545L557,541L553,547L547,540L544,545L532,549L532,539L527,531L524,532L508,503L514,499L526,500L536,496L547,481L549,469L554,464L566,461L566,456L577,446L585,449L587,440L589,441Z","M410,1206L398,1203L391,1191L380,1186L381,1178L376,1174L373,1166L369,1147L374,1149L381,1135L385,1136L383,1127L376,1127L377,1122L373,1123L370,1130L366,1130L364,1135L355,1145L344,1143L339,1149L337,1147L334,1151L336,1153L332,1156L329,1153L326,1157L326,1174L319,1180L314,1168L317,1159L306,1137L313,1133L314,1125L311,1121L315,1117L314,1114L312,1118L312,1113L306,1108L303,1107L300,1110L296,1104L292,1103L292,1090L285,1100L284,1095L279,1096L268,1093L273,1078L269,1070L272,1061L271,1059L268,1059L271,1054L264,1052L267,1042L260,1035L263,1029L259,1027L256,1022L256,1008L251,1000L252,993L258,989L248,983L256,980L254,967L239,959L235,948L225,947L216,934L210,936L208,944L213,954L198,938L202,945L198,953L199,960L189,979L183,979L181,982L172,976L165,977L164,991L154,993L159,1002L148,1012L151,1021L142,1017L92,930L79,892L69,874L56,832L42,808L39,795L32,790L25,777L17,772L12,756L0,746L2,738L13,734L20,727L25,729L29,724L29,717L32,713L26,704L33,703L31,698L36,696L33,691L39,692L37,683L39,680L49,680L56,675L62,681L68,682L67,693L71,698L83,696L91,711L90,717L85,718L84,722L89,733L94,733L94,749L108,744L117,754L126,749L143,751L156,763L170,766L177,762L192,763L221,754L241,756L247,759L249,764L258,767L263,766L276,758L271,749L273,741L286,740L292,736L295,724L307,734L312,749L323,754L305,779L308,799L313,804L318,815L322,816L325,828L325,833L308,837L311,845L308,850L316,857L337,854L349,864L353,863L365,852L363,839L385,833L390,834L398,845L408,834L411,836L409,861L419,875L428,870L426,869L431,860L463,834L470,839L470,845L459,860L474,872L461,884L460,896L466,894L471,897L460,898L460,903L454,909L453,912L467,912L477,935L473,940L488,955L494,957L491,961L495,966L493,971L496,973L495,985L499,986L497,992L503,996L505,992L513,996L516,1003L508,1002L508,1013L522,1015L521,1020L527,1022L527,1029L539,1032L531,1035L532,1040L541,1037L546,1050L539,1054L540,1060L551,1070L557,1069L563,1071L565,1069L565,1072L561,1074L562,1084L554,1080L556,1085L553,1089L555,1096L554,1098L559,1103L555,1112L553,1105L548,1109L547,1119L541,1121L540,1125L534,1127L522,1120L518,1125L514,1120L504,1123L506,1133L499,1134L494,1139L483,1140L481,1147L472,1155L468,1164L470,1169L464,1171L452,1170L441,1173L436,1179L441,1191L438,1199L433,1202L432,1205L419,1206L416,1199Z","M781,1060L775,1060L772,1058L773,1060L765,1060L760,1066L749,1063L748,1069L740,1071L736,1062L738,1060L730,1060L724,1075L716,1066L719,1061L711,1059L707,1053L698,1054L689,1060L679,1057L678,1061L668,1063L661,1080L649,1091L646,1089L646,1082L644,1080L631,1080L627,1074L619,1078L615,1072L605,1075L600,1073L604,1064L599,1063L599,1059L592,1058L575,1049L571,1050L564,1071L557,1069L551,1070L538,1056L541,1051L546,1050L541,1037L532,1040L531,1035L539,1032L527,1029L527,1022L521,1020L522,1015L508,1013L508,1002L516,1003L513,996L505,992L503,996L497,992L499,986L495,985L496,973L493,971L495,966L491,961L494,957L488,955L473,940L477,935L467,912L453,912L454,909L460,903L460,898L471,897L466,894L460,896L461,884L469,879L486,872L500,878L502,875L512,872L525,876L533,871L535,875L542,873L541,861L522,855L513,848L523,830L519,823L530,811L524,805L537,791L523,772L534,762L537,754L546,755L549,761L559,771L551,750L545,743L541,742L581,697L587,703L607,705L614,711L630,709L643,713L651,710L652,707L655,708L653,716L658,715L662,719L670,717L673,723L699,731L701,728L694,725L707,704L728,720L731,719L726,713L735,712L739,707L742,712L736,719L738,727L742,733L757,738L753,744L756,751L761,748L769,750L773,756L780,759L780,762L798,759L765,830L765,836L774,848L779,848L790,859L795,857L796,866L808,868L808,874L818,892L823,894L822,897L826,901L831,900L831,909L837,910L845,924L850,924L856,933L859,931L867,933L872,938L873,956L879,957L872,966L876,969L876,976L872,979L875,981L864,997L864,1005L861,1007L847,1002L843,1007L828,1010L821,1016L813,1017L814,1022L811,1020L800,1026L796,1023L789,1025L786,1034L782,1036Z","M689,632L690,636L694,635L714,647L710,655L719,659L712,683L715,684L714,689L708,698L710,700L694,725L701,728L699,731L673,723L670,717L662,719L658,715L653,716L655,708L652,707L651,710L643,713L630,709L614,711L607,705L587,703L581,697L541,742L545,743L551,750L559,771L549,761L546,755L537,754L534,762L523,772L537,791L524,805L530,811L519,823L523,830L513,848L522,855L541,861L542,873L535,875L533,871L525,876L512,872L502,875L500,878L486,872L469,879L474,872L459,860L470,845L470,839L463,834L431,860L426,869L428,870L419,875L409,861L411,836L408,834L398,845L390,834L385,833L363,839L365,852L359,859L349,864L337,854L316,857L308,850L311,845L308,837L325,833L322,816L318,815L313,804L308,799L305,779L323,754L312,749L307,734L295,724L301,716L306,714L311,716L317,711L324,713L330,705L342,703L324,295L337,307L351,311L355,317L364,323L369,336L373,336L371,341L377,344L377,349L382,350L379,354L382,354L384,362L391,365L390,369L395,368L391,371L391,377L398,384L394,389L397,389L396,395L405,404L403,409L408,407L408,413L411,414L410,420L414,424L411,429L414,438L412,441L417,443L401,474L394,479L393,487L396,495L396,517L402,523L402,530L405,526L422,517L446,525L473,519L485,523L492,520L495,523L502,522L513,512L524,532L527,531L532,539L532,549L544,545L547,540L553,547L557,541L564,545L566,565L586,566L597,562L600,565L596,574L600,574L599,586L604,586L603,609L600,610L614,628L607,630L612,634L604,635L606,639L597,640L598,646L610,645L626,634L631,635L634,630L637,634L642,634L643,642L658,640L666,635L668,639L673,636L676,641Z","M405,1206L400,1217L390,1220L394,1226L393,1231L384,1232L389,1234L389,1246L384,1247L388,1248L385,1256L400,1254L397,1260L406,1263L398,1267L412,1264L411,1271L420,1271L414,1283L417,1286L411,1289L409,1299L415,1302L412,1304L407,1303L412,1312L409,1320L399,1319L390,1314L389,1315L399,1322L395,1329L397,1333L395,1337L382,1335L388,1334L386,1329L382,1332L370,1333L370,1336L342,1332L340,1328L332,1329L326,1324L319,1328L307,1323L302,1316L296,1324L289,1325L277,1334L271,1331L260,1338L254,1334L254,1324L250,1323L254,1320L254,1313L257,1311L259,1307L257,1305L261,1302L257,1299L259,1291L256,1291L260,1284L269,1280L269,1271L273,1263L273,1253L267,1241L271,1236L288,1228L286,1188L289,1188L282,1174L284,1170L299,1170L303,1174L306,1173L311,1176L314,1168L319,1180L326,1174L326,1157L329,1153L332,1156L336,1153L334,1151L337,1147L339,1149L344,1143L355,1145L364,1135L366,1130L370,1130L373,1123L377,1122L376,1127L383,1127L385,1136L381,1135L374,1149L369,1147L373,1166L376,1174L381,1178L380,1186L391,1191L398,1203Z","M748,1069L751,1072L748,1076L745,1075L744,1082L749,1082L755,1088L751,1094L747,1094L747,1098L743,1100L743,1105L744,1102L747,1106L743,1111L737,1110L737,1114L724,1121L712,1113L703,1120L703,1132L683,1129L679,1137L672,1133L670,1138L662,1141L670,1162L666,1169L672,1172L674,1179L679,1179L677,1186L655,1179L650,1183L653,1190L651,1192L643,1192L637,1200L638,1214L623,1241L619,1242L618,1250L622,1253L593,1252L570,1243L521,1254L507,1255L498,1253L459,1260L456,1258L437,1266L411,1271L412,1264L398,1267L406,1263L397,1260L400,1254L385,1256L388,1248L384,1247L389,1246L389,1234L384,1232L393,1231L394,1226L390,1220L400,1217L405,1206L410,1206L416,1199L419,1206L432,1205L433,1202L438,1199L441,1191L436,1179L441,1173L452,1170L464,1171L470,1169L468,1164L472,1155L481,1147L483,1140L494,1139L499,1134L506,1133L504,1123L514,1120L518,1125L522,1120L527,1125L536,1127L547,1119L548,1109L553,1105L555,1112L559,1103L554,1098L555,1096L553,1089L556,1085L554,1080L562,1084L561,1074L565,1072L571,1050L575,1049L592,1058L599,1059L599,1063L604,1064L600,1073L604,1075L615,1072L619,1078L627,1074L631,1080L644,1080L646,1082L646,1089L649,1091L661,1080L668,1063L678,1061L679,1057L689,1060L698,1054L707,1053L711,1059L719,1061L716,1066L724,1075L730,1060L738,1060L736,1062L740,1071Z","M256,1291L259,1291L257,1299L261,1302L257,1305L259,1307L257,1311L254,1313L254,1320L250,1323L254,1324L254,1334L260,1338L261,1336L273,1332L278,1339L273,1346L277,1348L265,1361L262,1352L266,1349L258,1341L244,1340L231,1345L226,1349L226,1354L231,1359L230,1369L234,1373L231,1373L225,1368L221,1355L216,1350L220,1340L215,1337L220,1331L222,1322L227,1324L226,1322L228,1323L230,1318L223,1297L214,1284L224,1274L229,1276L231,1280L236,1280L236,1285L240,1286L247,1296L251,1297ZM217,1311L220,1312L219,1313Z","M593,1252L637,1254L655,1249L670,1249L677,1257L676,1255L689,1255L699,1260L698,1269L705,1275L705,1280L695,1278L693,1283L684,1285L680,1294L689,1295L691,1293L695,1294L695,1298L708,1301L702,1307L703,1315L682,1319L678,1326L681,1329L645,1326L642,1328L625,1321L606,1318L597,1324L574,1325L564,1332L563,1338L566,1339L568,1340L547,1347L545,1351L548,1353L542,1360L529,1364L510,1361L502,1363L501,1365L490,1370L462,1363L444,1369L433,1362L425,1363L427,1357L422,1358L436,1345L429,1343L428,1334L439,1334L435,1327L433,1328L433,1324L436,1325L436,1323L433,1319L444,1316L446,1320L455,1318L456,1312L453,1310L461,1295L454,1292L454,1289L441,1291L442,1288L429,1281L421,1287L421,1282L414,1283L420,1272L417,1270L437,1266L456,1258L459,1260L498,1253L507,1255L521,1254L570,1243Z","M277,1334L289,1325L296,1324L302,1316L307,1323L317,1328L326,1324L332,1329L340,1328L342,1332L370,1336L370,1333L382,1332L386,1329L388,1334L382,1335L392,1338L397,1333L395,1329L399,1322L389,1315L390,1314L399,1319L409,1320L412,1312L407,1303L412,1304L415,1302L409,1299L411,1289L417,1286L414,1283L421,1282L421,1287L429,1281L442,1288L441,1291L454,1289L454,1292L461,1295L453,1310L456,1312L455,1318L446,1320L444,1316L433,1319L436,1323L436,1325L433,1324L433,1328L435,1327L439,1334L428,1334L429,1343L436,1345L422,1357L427,1357L425,1363L433,1362L438,1367L449,1368L451,1375L430,1374L417,1378L408,1388L395,1397L394,1402L380,1408L377,1412L379,1416L374,1419L361,1412L340,1415L339,1412L329,1403L322,1401L318,1396L308,1400L315,1389L311,1380L305,1375L300,1378L293,1377L283,1368L264,1374L262,1365L277,1348L273,1346L278,1339ZM319,1405L320,1404L319,1405ZM319,1405L319,1405L319,1405Z","M317,1159L311,1176L306,1173L303,1174L299,1170L283,1172L289,1188L286,1188L288,1228L269,1238L267,1241L268,1247L273,1253L269,1280L260,1284L251,1297L247,1296L240,1286L236,1285L236,1280L231,1280L228,1275L224,1274L214,1286L212,1286L211,1276L195,1263L196,1259L191,1250L175,1236L179,1232L178,1235L181,1234L182,1240L189,1246L192,1245L183,1235L182,1226L179,1225L178,1227L179,1224L176,1224L174,1225L177,1228L177,1229L174,1227L170,1229L168,1217L165,1214L167,1209L167,1208L165,1207L164,1205L169,1202L170,1192L176,1191L183,1199L188,1199L200,1186L206,1170L204,1146L206,1142L197,1104L198,1099L192,1082L180,1064L159,1040L155,1030L144,1019L151,1021L148,1012L159,1002L154,993L164,991L165,977L172,976L181,982L183,979L189,979L199,960L198,953L202,945L198,938L213,954L208,944L210,936L216,934L225,947L235,948L239,959L254,967L256,980L248,983L258,989L252,993L251,1000L256,1008L256,1022L259,1027L263,1029L260,1035L267,1042L264,1052L271,1054L268,1059L271,1059L272,1061L269,1070L273,1078L268,1093L279,1096L284,1095L285,1100L292,1090L292,1103L296,1104L300,1110L303,1107L306,1108L312,1113L312,1118L314,1114L315,1117L311,1121L314,1125L313,1133L306,1137ZM190,1272L190,1269L191,1271ZM181,1234L182,1234L182,1234ZM180,1233L181,1233L181,1233ZM179,1240L180,1240L179,1240ZM178,1241L179,1241L178,1241ZM176,1234L176,1233L176,1234ZM172,1230L173,1230L173,1230Z"];
+const RATES = {
+  fao:{name:"FAO global mean, improved grazing: 0.35 t C/ha/yr", v:0.35},
+  regional:{name:"Upper end of regional band", v:null},
+  amp:{name:"AMP finishing, US Midwest (Stanley et al.): 3.59 t C/ha/yr", v:3.59}
+};
+const FMG = [["0.70","Degraded"],["0.95","Fair"],["1.00","Nominal"],["1.14","Improved"]];
+
+const FIELDS = [
+ {g:"Herd"},
+ {id:"cows",l:"Breeding cows",u:"head",b:300,s:260,st:5},
+ {id:"cowWt",l:"Mature cow weight",u:"kg",b:450,s:450,st:5},
+ {id:"bullRatio",l:"Cows per bull",u:"",b:25,s:25,st:1},
+ {id:"weanPct",l:"Weaning rate",u:"%",b:62,s:75,st:1},
+ {id:"weanWt",l:"Weaning weight",u:"kg",b:200,s:210,st:5},
+ {id:"weanAge",l:"Weaning age",u:"months",b:7,s:7,st:0.5},
+ {id:"replRate",l:"Replacement rate",u:"%",b:16,s:15,st:1},
+ {id:"mort",l:"Mortality",u:"%",b:4,s:3,st:0.5},
+ {id:"heiferAge",l:"Age at first calving",u:"months",b:36,s:30,st:1},
+ {g:"Veld and land"},
+ {id:"area",l:"Grazing area",u:"ha",b:1800,s:1800,st:50},
+ {id:"cap",l:"Grazing capacity",u:"ha/LSU",b:null,s:null,st:0.5,reg:"cap"},
+ {id:"de",l:"Veld digestibility (DE)",u:"%",b:null,s:null,st:1,reg:"de"},
+ {id:"cp",l:"Diet crude protein",u:"%",b:7,s:7.5,st:0.5},
+ {id:"dmi",l:"Intake",u:"% of LW",b:2.2,s:2.2,st:0.1},
+ {id:"burnHa",l:"Veld burnt per year",u:"ha",b:300,s:300,st:50},
+ {g:"Soil carbon"},
+ {id:"fmgNow",l:"Veld condition now",sel:FMG,b:"0.95",s:"0.95"},
+ {id:"fmgTgt",l:"Condition in 20 years",sel:FMG,b:"0.95",s:"1.00",only:"tier1"},
+ {id:"seqFrac",l:"Area under the practice",u:"%",b:0,s:100,st:5,only:"rate"},
+ {id:"measRate",l:"Measured SOC change",u:"t C/ha/yr",b:0,s:0.1,st:0.01,only:"measured"},
+ {id:"measDepth",l:"Sampling depth",u:"cm",b:30,s:30,st:5,only:"measured"},
+ {g:"Bought-in inputs"},
+ {id:"lickKg",l:"Winter lick",u:"kg/cow/day",b:0.2,s:0.25,st:0.05},
+ {id:"lickDays",l:"Lick feeding period",u:"days",b:150,s:150,st:10},
+ {id:"ureaPct",l:"Urea in lick",u:"%",b:10,s:8,st:1},
+ {id:"concT",l:"Concentrate bought",u:"t DM/yr",b:6,s:6,st:1},
+ {id:"hayT",l:"Hay bought",u:"t DM/yr",b:30,s:30,st:5},
+ {id:"fertN",l:"Fertiliser N",u:"kg N/yr",b:0,s:0,st:50},
+ {id:"diesel",l:"Diesel",u:"L/yr",b:5000,s:5500,st:250},
+ {id:"elec",l:"Electricity (boreholes, etc.)",u:"kWh/yr",b:8000,s:8000,st:500},
+ {g:"History (GWP* only)"},
+ {id:"herd20",l:"Herd size 20 years ago, both columns",u:"% of now",b:100,s:100,st:5,once:true},
+];
+
+const $ = s=>document.querySelector(s);
+const EF=[];
+const state = {g:{region:"highveld",metric:"gwp100",soil:"tier1",rate:"fao",district:"",ref:"district",year:2030,tlview:"total",ar:"ar6",ramp:4,shape:"curve",t95:20,gridStart:0.94,gridDecl:2,band:true}, b:{}, s:{}};
+FIELDS.forEach(f=>{ if(f.id){ state.b[f.id]=f.b; state.s[f.id]=f.b; }});
+state.e={}; EF.forEach(f=>{ if(f.id) state.e[f.id]=f.v; });
+function applyRegionDefaults(force){
+  const r=REG[state.g.region];
+  FIELDS.forEach(f=>{ if(f.reg){ ["b","s"].forEach(k=>{ if(force||state[k][f.id]==null) state[k][f.id]=r[f.reg]; }); }});
+}
+try{ const saved=JSON.parse(localStorage.getItem("veld-ledger-v2")||"null"); if(saved&&saved.g&&saved.b&&saved.s){ Object.assign(state.g,saved.g); Object.assign(state.b,saved.b); Object.assign(state.s,saved.s); if(saved.e) Object.keys(state.e).forEach(k=>{ const v=saved.e[k]; if(typeof v==="number"&&isFinite(v)&&v>=0) state.e[k]=v; }); } }catch(e){}
+applyRegionDefaults(false);
+state.s.herd20=state.b.herd20;
+function save(){ try{ localStorage.setItem("veld-ledger-v2",JSON.stringify(state)); }catch(e){} }
+
+// ---------- settings ----------
+const gr=$("#g-region"); Object.entries(REG).forEach(([k,r])=>gr.add(new Option(r.name,k)));
+const rs=$("#g-rate"); Object.entries(RATES).forEach(([k,r])=>rs.add(new Option(r.name,k)));
+gr.value=state.g.region; $("#g-metric").value=state.g.metric; $("#g-soil").value=state.g.soil; rs.value=state.g.rate;
+gr.onchange=()=>{state.g.region=gr.value; applyRegionDefaults(true); buildRows(); update();};
+const gd=$("#g-district"); gd.add(new Option("None (region only)",""));
+{ let og=null,lastP=""; DIST.forEach((d,i)=>{ if(d[1]!==lastP){ og=document.createElement("optgroup"); og.label=d[1]; gd.appendChild(og); lastP=d[1]; } og.appendChild(new Option(d[0]+(d[5]?" (was "+d[5]+")":""),String(i))); }); }
+gd.value=String(state.g.district==null?"":state.g.district); if(gd.value!==String(state.g.district)) { state.g.district=""; gd.value=""; }
+gd.onchange=()=>{state.g.district=gd.value; state.g.ref="district"; update();};
+const gref=$("#g-ref"); gref.onchange=()=>{state.g.ref=gref.value; update();};
+state.g.year=Math.min(2040,Math.max(2025,parseInt(state.g.year,10)||2030));
+const gy=$("#g-year"), gyo=$("#g-year-out"); gy.value=state.g.year; gyo.textContent=state.g.year;
+gy.oninput=()=>{ state.g.year=parseInt(gy.value,10); gyo.textContent=state.g.year; update(); };
+// projection settings
+[["p-ar","ar","s"],["p-shape","shape","s"],["p-ramp","ramp","n"],["p-t95","t95","n"],["p-grid","gridStart","n"],["p-decl","gridDecl","n"],["p-band","band","b"]].forEach(([id,k,t])=>{ const el=document.getElementById(id);
+  if(t==="b") el.checked=!!state.g[k]; else el.value=state.g[k];
+  el.addEventListener("input",()=>{ if(t==="b") state.g[k]=el.checked; else if(t==="s") state.g[k]=el.value; else { const x=parseFloat(el.value); if(!isNaN(x)) state.g[k]=x; } update(); }); });
+document.querySelectorAll("#timeline-panel [data-tl]").forEach(b=>b.onclick=()=>{ state.g.tlview=b.dataset.tl==="year"?"year":"total"; update(); });
+// drag the dots, or click the chart, to pick the year
+const tlbox=$("#timeline");
+function yearFromX(cx){ const s=tlbox.querySelector("svg"); if(!s) return null; const r=s.getBoundingClientRect(); if(!r.width) return null;
+  const W=+s.dataset.w, L=+s.dataset.l, R=+s.dataset.r, y0=+s.dataset.y0, y1=+s.dataset.y1, x=(cx-r.left)/r.width*W;
+  return Math.min(y1,Math.max(y0,Math.round(y0+(x-L)/(W-L-R)*(y1-y0)))); }
+function setYear(y){ if(y==null||y===state.g.year) return; state.g.year=y; gy.value=y; gyo.textContent=y; update(); }
+let tlDrag=false;
+tlbox.addEventListener("pointerdown",e=>{ if(e.button>0||!e.target.closest("svg")) return; tlDrag=true; setYear(yearFromX(e.clientX)); e.preventDefault(); });
+window.addEventListener("pointermove",e=>{ if(tlDrag) setYear(yearFromX(e.clientX)); });
+["pointerup","pointercancel"].forEach(t=>window.addEventListener(t,()=>{ tlDrag=false; }));
+// Year by year chart: running total or per year, from the projection. Band = 5th to 95th percentile of the random runs.
+function tlchart(ser,g,W){
+  const yr=g.year,n=yr-Y0, L=66,R=30,T=26,B=34,H=270, v=g.tlview==="year", key=v?"net":"cum";
+  const A=ser.b[key], S=ser.s[key], SG=v?ser.s.gross:ser.s.cumGross, bd=ser.bands, showG=g.soil!=="exclude"&&ser.s.soil.some(x=>Math.abs(x)>1e-9);
+  const bA=bd?bd.b[key]:null, bS=bd?bd.s[key]:null;
+  const all=[...A,...S,0].concat(showG?SG:[]).concat(bA?bA.flatMap(q=>[q[0],q[2]]):[]).concat(bS?bS.flatMap(q=>[q[0],q[2]]):[]);
+  const max=Math.max(...all), min=Math.min(...all), span=(max-min)||1;
+  const sx=y=>L+(y-Y0)/(Y1-Y0)*(W-L-R), sy=val=>T+(max-val)/span*(H-T-B), step=niceStep(span/4);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-w="${W}" data-l="${L}" data-r="${R}" data-y0="${Y0}" data-y1="${Y1}" style="min-width:420px" role="img" aria-label="${v?'Net emissions each year':'Running total of net emissions'} from 2025 to 2040, baseline and scenario. Drag to change the year.">`;
+  for(let val=Math.ceil(min/step)*step; val<=max+1e-9; val+=step) s+=`<line x1="${L}" x2="${W-R}" y1="${sy(val)}" y2="${sy(val)}" stroke="var(--rule)" ${Math.abs(val)<1e-9?'stroke-width="1.5" stroke="var(--muted)"':''}/><text x="${L-8}" y="${sy(val)+4}" font-size="11" text-anchor="end" class="mut">${fmt(val,0)}</text>`;
+  [2025,2030,2035,2040].forEach(y=>{ s+=`<text x="${sx(y)}" y="${H-10}" font-size="11" text-anchor="middle" class="mut">${y}</text>`; });
+  const area=q=>q.map((r,i)=>`${sx(Y0+i).toFixed(1)},${sy(r[2]).toFixed(1)}`).concat(q.map((r,i)=>[sx(Y0+i),sy(r[0])]).reverse().map(a=>a[0].toFixed(1)+","+a[1].toFixed(1))).join(" ");
+  if(bA) s+=`<polygon points="${area(bA)}" fill="var(--ink)" fill-opacity=".07"/>`;
+  if(bS) s+=`<polygon points="${area(bS)}" fill="var(--accent)" fill-opacity=".14"/>`;
+  s+=`<line x1="${sx(yr)}" x2="${sx(yr)}" y1="${T-8}" y2="${H-B}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  const poly=a=>a.map((val,i)=>`${sx(Y0+i).toFixed(1)},${sy(val).toFixed(1)}`).join(" ");
+  if(showG) s+=`<polyline points="${poly(SG)}" fill="none" stroke="var(--accent)" stroke-opacity=".7" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round"/>`;
+  s+=`<polyline points="${poly(A)}" fill="none" stroke="var(--ink)" stroke-opacity=".38" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s+=`<polyline points="${poly(S)}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const aUp=A[n]>=S[n], anc=yr>2035?"end":"start", dx=yr>2035?-10:10;
+  s+=`<circle cx="${sx(yr)}" cy="${sy(A[n])}" r="7" fill="var(--panel,#fff)" stroke="var(--ink)" stroke-opacity=".5" stroke-width="2.5"/><circle cx="${sx(yr)}" cy="${sy(S[n])}" r="7.5" fill="var(--accent)" stroke="var(--panel,#fff)" stroke-width="2"/>`;
+  s+=`<text x="${sx(yr)+dx}" y="${sy(A[n])+(aUp?-9:17)}" font-size="13" font-weight="700" text-anchor="${anc}" font-family="IBM Plex Mono, monospace" fill="var(--ink)" fill-opacity=".8" stroke="var(--panel,#fff)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${fmt(A[n],0)}</text>`;
+  s+=`<text x="${sx(yr)+dx}" y="${sy(S[n])+(aUp?17:-9)}" font-size="13" font-weight="700" text-anchor="${anc}" font-family="IBM Plex Mono, monospace" fill="var(--accent-ink,var(--ink))" stroke="var(--panel,#fff)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${fmt(S[n],0)}</text>`;
+  return s+"</svg>";
+}
+// Numbers for the chosen year, so the soil range and the random run range are written out, not only drawn.
+function tlread(ser,g){
+  const n=g.year-Y0, v=g.tlview==="year", key=v?"net":"cum", cg=v?"gross":"cumGross";
+  const soilCum=k=>cumsum(ser[k].soil)[n];
+  const f0=x=>fmt(x,0).replace(/^-/,"\u2212"); const row=(lbl,k)=>{ const d=ser[k], soilC=v?d.soil[n]:soilCum(k), lo=v?d.soilLeast[n]:d.cumLeast[n], hi=v?d.soilMost[n]:d.cumMost[n], bd=ser.bands?ser.bands[k][key][n]:null;
+    const soilTxt=Math.abs(lo)+Math.abs(hi)+Math.abs(soilC)<0.5?"None":`${sgn(lo,0)} · ${sgn(soilC,0)} · ${sgn(hi,0)}`;
+    return `<tr><th scope="row">${lbl}</th><td>${f0(d[cg][n])}</td><td>${soilTxt}</td><td><b>${f0(d[key][n])}</b></td><td>${bd?f0(bd[0])+" to "+f0(bd[2]):"Off"}</td></tr>`; };
+  return `<table class="rd"><caption>${g.year}, ${v?"that year":"running total since 2025"}, t CO₂e</caption><thead><tr><th></th><th>Gross</th><th>Soil carbon, least · central · most</th><th>Net</th><th>5 to 95% range</th></tr></thead><tbody>${row("Baseline","b")}${row("Scenario","s")}</tbody></table>`;
+}
+function refreshRef(g){ const w=$("#g-ref-wrap"), i=parseInt(g.district,10), tt=(!isNaN(i)&&DIST[i])?TOPS[DIST[i][0]]:null, show=g.soil==="tier1"&&!!tt; w.hidden=!show; if(!show) return;
+  gref.innerHTML=""; gref.add(new Option("District topsoil, SoilGrids ("+tt[0].toFixed(1)+" t C/ha)","district")); gref.add(new Option("Regional default ("+REG[g.region].soc+" t C/ha)","regional")); gref.value=g.ref==="regional"?"regional":"district"; }
+// district map: coloured by modelled change in whole profile soil carbon since 1990; click to choose a benchmark
+const DCOL={d:["#a63d0f","#d9783a","#f0b98a","#e3e6dd","#9ccfcb","#4a9fa0","#1d6b73"]};
+const DCB=[-2,-1,-0.25,0.25,1,2];
+function dcol(d){ const v=d[4]-d[2]; let i=0; while(i<DCB.length&&v>=DCB[i]) i++; return DCOL.d[i]; }
+const dsvg=$("#dsvg");
+dsvg.innerHTML=DPATH.map((p,i)=>`<path data-i="${i}" d="${p}" fill-rule="evenodd" tabindex="0" role="button" aria-label="${DIST[i][0]}"><title>${DIST[i][0]}: ${DIST[i][4].toFixed(1)} t C/ha in 2018, ${(DIST[i][4]-DIST[i][2]<0?"\u2212":"+")+Math.abs(DIST[i][4]-DIST[i][2]).toFixed(2)} t C/ha since 1990</title></path>`).join("")+`<g style="pointer-events:none"><path id="dsel" class="ov" d=""></path><path id="dhov" class="ov" d=""></path></g>`;
+const dhov=$("#dhov"), dselp=$("#dsel");
+const hov=e=>{ const p=e.target.closest&&e.target.closest("path[data-i]"); dhov.setAttribute("d",p?DPATH[+p.dataset.i]:""); };
+dsvg.addEventListener("mouseover",hov); dsvg.addEventListener("focusin",hov);
+dsvg.addEventListener("mouseleave",()=>dhov.setAttribute("d","")); dsvg.addEventListener("focusout",()=>dhov.setAttribute("d",""));
+function pickDistrict(i){ const v=String(state.g.district)===String(i)?"":String(i); state.g.district=v; state.g.ref="district"; gd.value=v; update(); }
+dsvg.addEventListener("click",e=>{ const p=e.target.closest("path[data-i]"); if(p) pickDistrict(p.dataset.i); });
+dsvg.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ const p=e.target.closest("path[data-i]"); if(p){ e.preventDefault(); pickDistrict(p.dataset.i); } } });
+function paintMap(){
+  dsvg.querySelectorAll("path[data-i]").forEach(p=>{ p.style.fill=dcol(DIST[+p.dataset.i]); });
+  { const si=parseInt(state.g.district,10); dselp.setAttribute("d",!isNaN(si)&&DPATH[si]?DPATH[si]:""); }
+  const lab=["fall over 2","fall 1 to 2","fall 0.25 to 1","within 0.25","rise 0.25 to 1","rise 1 to 2","rise over 2"], cs=DCOL.d;
+  $("#dleg").innerHTML=`<div class="dlt">Change since 1990, whole soil profile (t C/ha)</div>`+lab.map((l,i)=>`<span><i style="background:${cs[i]}"></i>${l}</span>`).join("");
+}
+$("#g-metric").onchange=e=>{state.g.metric=e.target.value; buildRows(); update();};
+$("#g-soil").onchange=e=>{state.g.soil=e.target.value; buildRows(); update();};
+rs.onchange=()=>{state.g.rate=rs.value; update();};
+
+// ---------- input rows ----------
+const LEV={eff:["weanPct","heiferAge","mort","weanWt"],cap:["cows"],graze:["fmgTgt","seqFrac","cp"],fire:["burnHa"]}, LEVACT={eff:false,cap:false,graze:false,fire:false}, LEVPREV={};
+const KEY=new Set(["cows","weanPct","weanWt","heiferAge","mort","area","burnHa","fmgNow","fmgTgt","seqFrac","measRate","measDepth"]);
+function isAdv(f){ const gs=state.g.metric==="gwpstar"; if(f.g) return f.g==="Bought-in inputs"||(f.g.indexOf("History")===0&&!gs); if(f.id==="herd20") return !gs; return !KEY.has(f.id); }
+function buildRows(){
+  const tb=$("#rows"); tb.innerHTML="";
+  $("#g-rate-wrap").hidden = state.g.soil!=="rate";
+  FIELDS.forEach(f=>{
+    if(f.only && f.only!==state.g.soil) return;
+    if(f.econ) return;
+    const tr=document.createElement("tr"); const advOn=isAdv(f);
+    if(f.g){ tr.className="grp"+(advOn?" adv":""); tr.innerHTML=`<td colspan="3">${f.g}</td>`; tb.appendChild(tr); return; }
+    if(advOn) tr.className="adv";
+    const td0=document.createElement("td"); td0.innerHTML=`<label for="b-${f.id}">${f.l}</label>${f.u?`<span class="u">${f.u}</span>`:""}`;
+    tr.appendChild(td0);
+    ["b","s"].forEach(k=>{
+      const td=document.createElement("td"); if(k==="s") td.className="sc";
+      if(f.once && k==="s"){ td.innerHTML='<span class="u">same</span>'; tr.appendChild(td); return; }
+      let el;
+      if(f.sel){ el=document.createElement("select"); f.sel.forEach(([v,t])=>el.add(new Option(t,v))); el.value=state[k][f.id]; }
+      else { el=document.createElement("input"); el.type="number"; el.step=f.st; el.min=0; el.value=state[k][f.id]; el.inputMode="decimal"; }
+      el.id=`${k}-${f.id}`; if(k==="s") el.setAttribute("aria-label",`${f.l}, scenario`);
+      el.addEventListener("input",()=>{ state[k][f.id]= f.sel? el.value : (el.value===""?0:parseFloat(el.value)); if(f.once) state.s[f.id]=state[k][f.id]; markDiff(); update(); });
+      td.appendChild(el); tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  markDiff();
+}
+function markDiff(){ FIELDS.forEach(f=>{ if(!f.id) return; const e=document.getElementById("s-"+f.id); if(e) e.classList.toggle("diff", String(state.s[f.id])!==String(state.b[f.id])); }); }
+
+// ---------- model ----------
+const N2O_N=44/28, C_CO2=44/12;
+const ONE={ym:1,man:1,n2o:1,fire:1};
+const LSU = w => Math.pow(w/450,0.75);
+function model(p,g,h,u){
+  const r=REG[g.region], GC=g.ar==="ar5"?28:27, GN=g.ar==="ar5"?265:273, U=u||ONE;
+  const gridF=g.gridF!=null?g.gridF:g.gridStart;
+  const de=p.de, ym=(de<=62?0.07:0.063)*U.ym;
+  const nCows=h?h.cows:p.cows;
+  const bulls=h?h.bulls:p.cows/Math.max(p.bullRatio,1);
+  const weaned=h?h.weaned:p.cows*p.weanPct/100;
+  const kept=p.cows*p.replRate/100;
+  const cohorts=Math.max((p.heiferAge-p.weanAge)/12,0);
+  const heifN=h?h.heif:kept*cohorts;
+  const hWt=(p.weanWt+0.85*p.cowWt)/2, calfWt=(35+p.weanWt)/2, calfDays=p.weanAge*30.4;
+  const classes=[
+    {n:nCows,w:p.cowWt,d:365,i:p.dmi},
+    {n:bulls,w:750,d:365,i:p.dmi},
+    {n:heifN,w:hWt,d:365,i:p.dmi},
+    {n:weaned,w:calfWt,d:calfDays,i:1.0} // forage share of intake before weaning
+  ];
+  let ent=0, manCH4=0, nex=0, lsu=0;
+  classes.forEach(c=>{
+    const dmi=c.w*c.i/100, ge=dmi*18.45;
+    ent += c.n*ge*ym/55.65*c.d;
+    const vs=dmi*(1-de/100)*0.92;
+    manCH4 += c.n*vs*c.d*0.13*0.67*0.0047*U.man;
+    nex += c.n*dmi*(p.cp/100)/6.25*(1-0.07)*c.d;
+    lsu += c.n*LSU(c.w)*c.d/365;
+  });
+  const lickKg=nCows*p.lickKg*p.lickDays;
+  nex += lickKg*p.ureaPct/100*0.46;
+  const exN2O = nex*(0.004 + 0.21*0.010 + r.leach*0.011)*N2O_N*U.n2o;
+  const fertN2O = p.fertN*(0.01 + 0.11*0.010 + r.leach*0.011)*N2O_N*U.n2o;
+  const burnDM=p.burnHa*U.fire*r.fuel*1000*0.74;
+  const fireCH4=burnDM*2.3/1000, fireN2O=burnDM*0.21/1000;
+
+  // methane metric (t CO2e). The fixed GWP* factor here is the steady state figure used on the cards;
+  // the year by year series below builds GWP* from a real emissions history.
+  const ch4Livestock=(ent+manCH4)/1000;
+  let chFactor=GC;
+  if(g.metric==="gwpstar") chFactor = GC*(4.53-4.25*(p.herd20/100));
+  const t = {
+    enteric: ent/1000*chFactor,
+    manure: manCH4/1000*chFactor + exN2O/1000*GN,
+    fire: fireCH4/1000*GC + fireN2O/1000*GN,
+    feed: (p.concT*1.2 + p.hayT*0.2) + lickKg*0.8/1000,
+    energy: (p.diesel*2.68 + p.elec*gridF)/1000,
+    fert: (p.fertN*4)/1000 + fertN2O/1000*GN
+  };
+  const gross=Object.values(t).reduce((a,b)=>a+b,0);
+
+  // soil
+  let soilC=0, rateUsed=0; // t C per year gained (+), averaged over the 20 year window
+  if(g.soil==="tier1"){ soilC=p.area*socRef(g)*(parseFloat(p.fmgTgt)-parseFloat(p.fmgNow))/20; }
+  else if(g.soil==="rate"){ rateUsed = g.rate==="regional"? r.band[1] : RATES[g.rate].v; soilC=p.area*(p.seqFrac/100)*rateUsed; }
+  else if(g.soil==="measured"){ soilC=p.area*p.measRate; }
+  const soil=-soilC*C_CO2;
+  const net=gross+soil;
+
+  // production
+  const sold=h?h.sold:Math.max(weaned*(1-p.mort/100)-kept,0);
+  const culls=h?h.culls:Math.max(kept-p.cows*p.mort/100,0);
+  const lw=sold*p.weanWt+culls*p.cowWt;
+  return {t,gross,soil,net,soilC,rateUsed,lw,sold,culls,lsu,haLsu:p.area/Math.max(lsu,1e-6),
+    ch4t:ch4Livestock, perHaRate: gross/(Math.max(p.area,1)*C_CO2), soilRateHa: soilC/Math.max(p.area,1), weaned, kept};
+}
+
+// ---------- year by year projection, 2025 to 2040 ----------
+const Y0=2025, Y1=2040, NY=Y1-Y0+1;
+const NOGROW=new Set(["cows","area","herd20","fmgNow","fmgTgt","seqFrac","measRate","measDepth"]);
+// IPCC 2019 Table 6.2 errors on the FMG factors: two standard deviations as a share of the mean.
+// The 0.95 (moderately degraded) error is the IPCC 2006 value; the 2019 table extract lists no such class.
+const FERR={"0.70":0.40,"0.95":0.14,"1.00":0,"1.14":0.11};
+const CULLSPEED=0.5, GAIN=0.25, NMC=300;
+function gridAt(g,t){ return g.gridStart*Math.pow(1-g.gridDecl/100,t); }
+// Inputs for year t of the transition: rates move from the baseline column to the scenario column; f runs 0 to 1.
+function paramsAt(b,s,f){ const q=Object.assign({},s); FIELDS.forEach(fl=>{ if(!fl.id||fl.sel||NOGROW.has(fl.id)) return; q[fl.id]=b[fl.id]+(s[fl.id]-b[fl.id])*f; }); return q; }
+// Cohort model for the scenario herd. It starts from today's (baseline) steady state herd. Each year:
+// cows leave at the replacement rate; heifers retained from the weaners wait in a pipeline until first calving
+// (spread over two ages around the age at first calving, so changing that age does not cause a jump);
+// and the farmer retains enough to move cows plus heifers toward the target stock. Extra cows are culled.
+function herdPath(b,s,g){
+  const R=Math.max(1,+g.ramp||1), out=[], co0=Math.max((b.heiferAge-b.weanAge)/12,0);
+  const cl=v=>Math.min(1,Math.max(0,v));
+  let C=b.cows, hp=[]; { const k0=C*b.replRate/100; for(let i=0;i<Math.ceil(co0+1e-9);i++) hp.push(k0*(i===0?1:1-cl(i+1-co0))); }
+  for(let t=0;t<NY;t++){
+    const f=Math.min(1,(t+1)/R), q=paramsAt(b,s,f), x=q.replRate/100, co=Math.max((q.heiferAge-q.weanAge)/12,0), tgt=s.cows;
+    const weaned=C*q.weanPct/100, bulls=C/Math.max(q.bullRatio,1);
+    const heif=hp.reduce((a,v,i)=>a+v*(i===0?Math.min(1,co):1),0);
+    const stock=C+heif, stockT=tgt*(1+x*co);
+    const avail=0.5*weaned*(1-q.mort/100);
+    const kept=Math.min(Math.max(x*tgt+GAIN*(stockT-stock),0),avail);
+    const over=Math.max(C-tgt,0)*CULLSPEED;
+    let enter=0; const rest=hp.map((v,i)=>{ const prev=i===0?0:cl(i+1-co), cum=cl(i+2-co), e=prev>=1?v:v*(cum-prev)/(1-prev); enter+=e; return v-e; });
+    out.push({cows:C,bulls,heif,weaned,kept,sold:Math.max(weaned*(1-q.mort/100)-kept,0),culls:Math.max(x*C-C*q.mort/100,0)+over});
+    C=Math.max(C*(1-x)+enter-over,0);
+    hp=[kept].concat(rest.slice(0,7));
+  }
+  return out;
+}
+// Soil: the 20 year Tier 1 total is spread by a shape. "even" is the IPCC convention; "curve" is front loaded
+// but still adds up to the same total by year 20. The curve is a modelling assumption, not a measured veld rate.
+function soilShape(n,g){ if(n<=0) return 0; if(n>=20) return 1; if(g.shape==="even") return n/20; const k=3/Math.max(+g.t95||20,1); return (1-Math.exp(-k*n))/(1-Math.exp(-k*20)); }
+function soilPath(G20,g,wx){ const a=[]; for(let t=0;t<NY;t++) a.push(-G20*C_CO2*(soilShape(t+1,g)-soilShape(t,g))*(wx?wx[t]:1)); return a; }
+function soilG20(p,g,Fd){ const a=Fd?Fd[String(p.fmgNow)]:parseFloat(p.fmgNow), b=Fd?Fd[String(p.fmgTgt)]:parseFloat(p.fmgTgt); return p.area*socRef(g)*(b-a); }
+// Least and most soil gain over 20 years (t C): about a 90% range.
+function soilRange(p,g,m){ const c=m.soilC*20;
+  if(g.soil==="exclude") return [0,0];
+  if(g.soil==="tier1"){ const fn=parseFloat(p.fmgNow), ft=parseFloat(p.fmgTgt); if(fn===ft) return [c,c];
+    const sn=0.5*(FERR[String(p.fmgNow)]!=null?FERR[String(p.fmgNow)]:0.4)*fn, st=0.5*(FERR[String(p.fmgTgt)]!=null?FERR[String(p.fmgTgt)]:0.4)*ft, sd=Math.hypot(sn,st)*1.645*p.area*socRef(g);
+    return [c-sd,c+sd]; }
+  return [c*0.5,c*1.5];
+}
+const cumsum=a=>{ let s=0; return a.map(v=>(s+=v)); };
+function pack(gross,soil){ const net=gross.map((v,i)=>v+soil[i]); return {gross,soil,net,cum:cumsum(net),cumGross:cumsum(gross)}; }
+// One pass over 2025 to 2040. d is a random draw for the Monte Carlo, or null for the central run.
+function project(b,s,g,herd,ctx,d){
+  const gm=Object.assign({},g,{metric:"gwp100"}), GC=g.ar==="ar5"?28:27, R=Math.max(1,+g.ramp||1);
+  const sd={b:{non:[],ch4:[]},s:{non:[],ch4:[]}};
+  for(let t=0;t<NY;t++){
+    const gt=Object.assign({},gm,{gridF:gridAt(g,t)});
+    const u=d?{ym:d.u.ym,man:d.u.man,n2o:d.u.n2o,fire:d.fire[t]}:ONE;
+    const mb=model(b,gt,null,u), ms=model(paramsAt(b,s,Math.min(1,(t+1)/R)),gt,herd[t],u);
+    sd.b.non.push(mb.gross-GC*mb.ch4t); sd.b.ch4.push(mb.ch4t);
+    sd.s.non.push(ms.gross-GC*ms.ch4t); sd.s.ch4.push(ms.ch4t);
+  }
+  // GWP* needs methane 20 years earlier for every year: 2005 to 2020 comes from the herd history input,
+  // growing or shrinking steadily to today's baseline level.
+  const E0=sd.b.ch4[0], r=Math.max(+b.herd20,0)/100, star=g.metric==="gwpstar";
+  const hist=y=>E0*Math.pow(r,(Y0-y)/20);
+  const out={};
+  ["b","s"].forEach(k=>{
+    const q=sd[k], gross=q.non.map((nm,t)=>nm+GC*(star?(4.53*q.ch4[t]-4.25*hist(Y0+t-20)):q.ch4[t]));
+    const p=k==="b"?b:s, m=k==="b"?ctx.mbs:ctx.mss;
+    let G; if(g.soil==="exclude") G=0; else if(d&&g.soil==="tier1") G=soilG20(p,g,d.Fd); else G=m.soilC*20*((d&&g.soil!=="tier1")?d.sm:1);
+    out[k]=pack(gross,soilPath(G,g,d?d.soilW:null));
+  });
+  return out;
+}
+function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function randn(rnd){ let u=0; while(!u) u=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd()); }
+// Coefficient errors are drawn once per run and held for every year; weather terms are drawn each year.
+function drawOne(rnd){
+  const u={ym:Math.max(0.5,1+0.10*randn(rnd)), man:Math.max(0.3,1+0.17*randn(rnd)), n2o:Math.exp(Math.log(2)/2*randn(rnd))};
+  const Fd={}; Object.keys(FERR).forEach(k=>{ Fd[k]=parseFloat(k)*(1+0.5*FERR[k]*randn(rnd)); });
+  const sm=Math.min(2,Math.max(0,1+0.30*randn(rnd))), fire=[], soilW=[];
+  for(let t=0;t<NY;t++){ fire.push(Math.exp(0.3*randn(rnd)-0.045)); soilW.push(Math.min(3,Math.max(-1,1+0.5*randn(rnd)))); }
+  return {u,Fd,sm,fire,soilW};
+}
+function pct(a,q){ const s=a.slice().sort((x,y)=>x-y), i=(s.length-1)*q, lo=Math.floor(i), hi=Math.ceil(i); return s[lo]+(s[hi]-s[lo])*(i-lo); }
+function monteCarlo(b,s,g,herd,ctx){
+  const rnd=mulberry(20250101), acc={b:{net:[],cum:[]},s:{net:[],cum:[]}};
+  for(let i=0;i<NMC;i++){ const r=project(b,s,g,herd,ctx,drawOne(rnd)); ["b","s"].forEach(k=>{ acc[k].net.push(r[k].net); acc[k].cum.push(r[k].cum); }); }
+  const band=rows=>{ const o=[]; for(let t=0;t<NY;t++){ const col=rows.map(r=>r[t]); o.push([pct(col,.05),pct(col,.5),pct(col,.95),col.reduce((a,v)=>a+v,0)/col.length]); } return o; };
+  return {b:{net:band(acc.b.net),cum:band(acc.b.cum)}, s:{net:band(acc.s.net),cum:band(acc.s.cum)}};
+}
+let mcKey="", mcVal=null;
+function buildSeries(b,s,g,mbs,mss){
+  const herd=herdPath(b,s,g), ctx={mbs,mss}, ser=project(b,s,g,herd,ctx,null);
+  ser.herd=herd;
+  [["b",b,mbs],["s",s,mss]].forEach(([k,p,m])=>{ const rg=soilRange(p,g,m), lo=soilPath(rg[0],g), hi=soilPath(rg[1],g);
+    ser[k].soilLeast=lo; ser[k].soilMost=hi; ser[k].cumLeast=cumsum(lo); ser[k].cumMost=cumsum(hi); });
+  ser.bands=null;
+  if(g.band){ const gk=Object.assign({},g); delete gk.year; delete gk.tlview; delete gk.band;
+    const key=JSON.stringify([b,s,gk]); if(key!==mcKey){ mcVal=monteCarlo(b,s,g,herd,ctx); mcKey=key; } ser.bands=mcVal; }
+  return ser;
+}
+
+// ---------- credibility ----------
+function checks(p,m,g,label){
+  const r=REG[g.region], out=[];
+  const over = m.haLsu < p.cap*0.9;
+  if(over) out.push([m.soilC>0?"bad":"warn",`${label}: stocked at ${fmt(m.haLsu,1)} ha/LSU against a grazing capacity of ${p.cap} ha/LSU. Overgrazed veld loses soil carbon${m.soilC>0?", so the sequestration claimed here contradicts the stocking rate":" and condition is likely to decline"}.`,"FAO grassland report (Conant 2010); Ghosh & Mahanta 2014"]);
+  if(g.soil==="rate" && g.rate==="amp" && p.seqFrac>0) out.push(["bad",`${label}: the 3.59 t C/ha/yr AMP rate comes from humid, previously cropped Michigan pasture over a short study. It does not transfer to South African veld.`,"Stanley et al. via Civil Eats / One Earth"]);
+  if(g.soil!=="exclude" && m.soilRateHa > r.band[1]*1.001) out.push(["bad",`${label}: claimed ${fmt(m.soilRateHa,2)} t C/ha/yr is above the plausible range for ${r.name.split(" (")[0]} (${r.band[0]}–${r.band[1]}).`,"Prevôst et al. 2026: little recovery potential in arid zones"]);
+  { const dd=distOf(g); if(dd && m.soilC>0 && dd.d<-0.25) out.push(["warn",`${label}: a soil carbon gain is counted here, but modelled soil carbon in ${dd.name} fell ${fmt(-dd.pct,1)}% (${fmt(-dd.d,1)} t C/ha) between 1990 and 2018. Count it only if repeat sampling shows the trend has turned.`,"Carbon Sinks Atlas (CSIR for DEA), total soil organic carbon 1990 and 2018"]); }
+  if(g.soil!=="exclude" && m.soilC>0 && r.band[1]<=0.05) out.push(["warn",`${label}: arid and semi-arid veld has little capacity to regain soil carbon. Treat any gain as unproven until repeat sampling shows it.`,"Prevôst et al. 2026"]);
+  if(g.soil==="measured" && p.measDepth<30) out.push(["warn",`${label}: sampling to ${p.measDepth} cm misses most grassland soil carbon. Sample to at least 30 cm and ideally deeper, with bulk density, at the same points each time.`,"Grasslands as a Carbon Store (2023)"]);
+  if(m.soilC>0 && -m.soil > 0.5*m.gross) out.push(["warn",`${label}: soil removals cancel ${fmt(-m.soil/m.gross*100,0)}% of emissions. The Welgegund savanna flux tower swung from a sink of 85 to a source of 139 g C/m² between years, so a claim this large needs multi-year evidence and a plan for reversals in drought.`,"Räsänen et al., Welgegund eddy covariance"]);
+  if(m.soilC<0) out.push(["warn",`${label}: veld condition is heading downward, so soil carbon is a source of ${fmt(m.soil,0)} t CO₂e/yr.`,"IPCC Tier 1 grassland factors"]);
+  return out;
+}
+
+// ---------- rendering ----------
+const CATS=[["enteric","Enteric methane","--c-ent"],["manure","Dung & urine (CH₄, N₂O)","--c-man"],["fire","Veld fires (CH₄, N₂O)","--c-fire"],["feed","Feed & licks bought","--c-feed"],["energy","Diesel & electricity","--c-energy"],["fert","Fertiliser","--c-fert"]];
+const fmt=(v,d=0)=>{const r=Number((isFinite(v)?v:0).toFixed(d)); return (r===0?0:r).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});};
+const sgn=(v,d=0)=>(v>0?"+":v<0?"−":"")+fmt(Math.abs(v),d);
+
+function rating(fl){ if(fl.some(f=>f[0]==="bad")) return ["bad","Overclaimed"]; if(fl.some(f=>f[0]==="warn")) return ["warn","Needs evidence"]; return ["ok","Defensible"]; }
+
+function card(lbl,cls,p,m,fl,base,sr){
+  const [rc,rt]=rating(fl);
+  const intensity=m.net/Math.max(m.lw,1)*1000;
+  const dNet = base? `<span class="delta">${sgn((m.net-base.net)/Math.max(Math.abs(base.net),1)*100,0)}% vs baseline</span>`:`<span class="delta">&nbsp;</span>`;
+  return `<div class="card ${cls} r-${rc}">
+    <div class="head"><h2>${lbl}</h2><span class="pill pilllink ${rc}" role="button" tabindex="0" data-goto="report" title="See the checks and the evidence pack">${rt}</span></div>
+    <div><div class="lab">Net emissions, once changes are in place</div><div class="big">${fmt(m.net,0)} <small>t CO₂e/yr</small></div>${dNet}</div>
+    <div class="kv">
+      <span>Gross emissions</span><span>${fmt(m.gross,0)} t</span>
+      <span>Soil carbon</span><span>${sgn(m.soil,0)} t</span>
+      <span>Per kg live weight sold</span><span>${fmt(m.gross/Math.max(m.lw,1)*1000,1)} → ${fmt(intensity,1)} kg</span>
+      <span>Net since 2025, to ${state.g.year}</span><span>${fmt(sr.cum[state.g.year-Y0],0)} t</span>
+      </div><div class="kv extra"><span>Per cow</span><span>${fmt(m.net/Math.max(p.cows,1),2)} t</span>
+      <span>Per hectare</span><span>${fmt(m.net/Math.max(p.area,1),2)} t</span>
+      <span>Live weight sold</span><span>${fmt(m.lw/1000,1)} t</span>
+      <span>Weaners / culls sold</span><span>${fmt(m.sold,0)} / ${fmt(m.culls,0)}</span>
+      <span>Stocking</span><span>${fmt(m.haLsu,1)} ha/LSU</span>
+      <span>Livestock methane</span><span>${fmt(m.ch4t,1)} t CH₄</span>
+    </div></div>`;
+}
+
+function chart(rows,W){
+  const A=rows[0].m, B=rows[1].m;
+  const items=[...CATS.map(([k,n,c])=>({n:n.replace(" (CH₄, N₂O)",""),a:A.t[k],b:B.t[k],c:`var(${c})`,share:B.gross>0?B.t[k]/B.gross*100:0})),{n:"Soil carbon",a:A.soil,b:B.soil,c:"var(--sink)"},{n:"Net",a:A.net,b:B.net,c:"var(--ink)",net:true}];
+  const L=140,R=64,rowH=54,H=items.length*rowH+34;
+  const vals=items.flatMap(i=>[i.a,i.b]), max=Math.max(...vals,1), min=Math.min(0,...vals), span=max-min||1;
+  const sx=v=>L+(v-min)/span*(W-L-R), step=niceStep(span/5);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="min-width:420px" role="img" aria-label="Emissions by source, baseline and scenario">`;
+  items.forEach((it,i)=>{ if(i%2===0) s+=`<rect x="0" y="${6+i*rowH}" width="${W}" height="${rowH}" fill="var(--bg)" opacity=".7"/>`; });
+  for(let v=Math.ceil(min/step)*step; v<=max+1e-9; v+=step){
+    const x=sx(v); s+=`<line x1="${x}" x2="${x}" y1="6" y2="${H-26}" stroke="var(--rule)" ${v===0?'stroke-width="1.5" stroke="var(--muted)"':''}/>`+
+      `<text x="${x}" y="${H-10}" font-size="11" text-anchor="middle" class="mut">${fmt(v,0)}</text>`;
+  }
+  items.forEach((it,i)=>{
+    const y=6+i*rowH;
+    if(it.net) s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--cardline)" stroke-width="1.5"/>`;
+    s+=`<rect x="6" y="${y+10}" width="4" height="${rowH-20}" rx="2" fill="${it.c}"/>`+
+       `<text x="18" y="${y+25}" font-size="12.5" font-weight="${it.net?800:700}">${it.n}</text>`;
+    if(it.share!==undefined && it.share>=0.5) s+=`<text x="18" y="${y+40}" font-size="10.5" class="mut">${fmt(it.share,0)}% of scenario gross</text>`;
+    [[it.a,0,.32,"Baseline"],[it.b,1,1,"Scenario"]].forEach(([v,k,o,nm])=>{
+      const by=y+8+k*20, x0=sx(0), x1=sx(v);
+      s+=`<rect class="bar" x="${Math.min(x0,x1)}" y="${by}" width="${Math.max(Math.abs(x1-x0),1)}" height="17" rx="2" fill="${it.c}" opacity="${o}"><title>${it.n}, ${nm}: ${fmt(v,0)} t CO₂e</title></rect>`+
+         `<text x="${v>=0?x1+6:x1-6}" y="${by+13}" font-size="11.5" font-weight="${k?700:500}" text-anchor="${v>=0?'start':'end'}" font-family="IBM Plex Mono, monospace">${fmt(v,0)}</text>`;
+    });
+  });
+  return s+"</svg>";
+}
+function niceStep(x){ const p=Math.pow(10,Math.floor(Math.log10(Math.max(x,1e-9)))); const f=x/p; return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p; }
+
+function soilShare(p,m,g){ const top=REG[g.region].band[1]; const real=m.gross>0?p.area*top*C_CO2/m.gross*100:0; const claim=m.gross>0?Math.max(0,-m.soil)/m.gross*100:0; return {real,claim,top,ha:top>0?m.gross/(C_CO2*top):Infinity}; }
+function soilchart(items,W){
+  const L=84,R=100,rowH=64,H=items.length*rowH+56;
+  const vals=items.flatMap(it=>[100,it.sh.real,it.sh.claim]), max=Math.max(...vals)*1.06;
+  const sx=v=>L+v/max*(W-L-R), step=niceStep(max/5);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="min-width:380px" role="img" aria-label="Share of emissions soil carbon could cancel compared with what is claimed">`;
+  for(let v=0; v<=max+1e-9; v+=step) s+=`<line x1="${sx(v)}" x2="${sx(v)}" y1="30" y2="${H-24}" stroke="var(--rule)"/><text x="${sx(v)}" y="${H-8}" font-size="11" text-anchor="middle" class="mut">${fmt(v,0)}%</text>`;
+  s+=`<line x1="${sx(100)}" x2="${sx(100)}" y1="22" y2="${H-24}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${sx(100)}" y="14" font-size="11" text-anchor="middle" class="mut">Net zero (100%)</text>`;
+  items.forEach((it,i)=>{
+    const y=36+i*rowH, {real,claim}=it.sh, over=claim>real*1.001;
+    s+=`<text x="0" y="${y+23}" font-size="12.5" font-weight="500">${it.lbl}</text>`+
+      `<rect x="${sx(0)}" y="${y+4}" width="${sx(100)-sx(0)}" height="30" rx="2" fill="var(--bg)" stroke="var(--cardline)"/>`+
+      `<rect class="bar" x="${sx(0)}" y="${y+4}" width="${Math.max(sx(real)-sx(0),1)}" height="30" rx="2" fill="var(--sink)" opacity=".28"><title>Most soil could realistically cancel: ${fmt(real,0)}%</title></rect>`+
+      `<rect class="bar" x="${sx(0)}" y="${y+12}" width="${Math.max(sx(claim)-sx(0),claim>0?2:0)}" height="14" rx="2" fill="var(${over?'--bad':'--sink'})"><title>Claimed: ${fmt(claim,0)}%</title></rect>`+
+      `<text x="${sx(Math.max(real,claim,100))+6}" y="${y+23}" font-size="11.5" font-family="IBM Plex Mono, monospace" font-weight="500" fill="var(${over?'--bad':'--muted'})">${claim>0?"claims "+fmt(claim,0)+"%":"claims 0%"}</text>`;
+  });
+  return s+"</svg>";
+}
+let last=null;
+function update(){
+  save();
+  const g=state.g, mb=model(state.b,g), ms=model(state.s,g), ser=buildSeries(state.b,state.s,g,mb,ms);
+  paintMap(); refreshRef(g);
+  { const dd=distOf(g), el=$("#district-note");
+    if(!dd){ el.hidden=true; el.innerHTML=""; } else { el.hidden=false;
+      const claim=ms.soilRateHa, share=dd.m18>0?claim/dd.m18*100:0, tt=TOPS[dd.name], reg=REG[g.region].soc;
+      let ts="";
+      if(tt){ const mx=Math.max(tt[0],reg)*1.12, useD=g.soil==="tier1"&&g.ref!=="regional", useR=g.soil==="tier1"&&g.ref==="regional", dry=tt[2]>=50;
+        ts=`<div class="tsref"><div class="tshead"><span>Topsoil reference, top 30 cm</span><span class="chip mod">Modelled, SoilGrids</span>${dry?`<span class="chip warn">Dry district</span>`:""}</div>
+          <div class="tsrow${useD?" on":""}"><span>District topsoil</span><div class="tsbar"><i style="width:${(tt[0]/mx*100).toFixed(1)}%"></i></div><b>${fmt(tt[0],1)}</b></div>
+          <div class="tsrow reg${useR?" on":""}"><span>Regional default</span><div class="tsbar"><i style="width:${(reg/mx*100).toFixed(1)}%"></i></div><b>${fmt(reg,1)}</b></div>
+          <p class="tsfoot">t C/ha. ${g.soil==="tier1"?(useD?"Tier 1 uses the district value.":"Tier 1 uses the regional default."):"Applies to the Tier 1 method only."} District is ${sgn((tt[0]/reg-1)*100,0)}% vs regional.</p></div>`; }
+      el.innerHTML=`<b>${dd.name}</b>${dd.old?` (was ${dd.old})`:""}, ${dd.prov}`+ts+`<div class="dkv"><span>Whole profile, 2018</span><b>${fmt(dd.m18,0)} t C/ha</b><span>Change since 1990</span><b>${sgn(dd.d,2)} t C/ha (${sgn(dd.pct,1)}%)</b><span>Scenario soil claim</span><b>${claim!==0?sgn(claim,2)+" t C/ha/yr ("+fmt(Math.abs(share),2)+"% of stock)":"None"}</b></div>`; } }
+  const fb=checks(state.b,mb,g,"Baseline"), fs=checks(state.s,ms,g,"Scenario");
+  $("#cards").innerHTML = card("Baseline","",state.b,mb,fb,null,ser.b) + card("Scenario","sc",state.s,ms,fs,mb,ser.s);
+  const rows=[{lbl:"Baseline",m:mb},{lbl:"Scenario",m:ms}];
+  const cw=Math.max(420,Math.floor($("#chart").clientWidth)||640), bw=Math.max(420,Math.floor($("#breakeven").clientWidth)||640);
+  $("#chart").innerHTML=chart(rows,cw);
+  $("#unitnote").textContent = g.metric==="gwpstar"?"t CO₂-we per year, once changes are in place (methane as GWP*)":"t CO₂e per year, once changes are in place (GWP100, "+(g.ar==="ar5"?"AR5":"AR6")+")";
+  $("#legend").innerHTML=`<span><i style="background:var(--ink);opacity:.32"></i>Baseline (lighter bar)</span><span><i style="background:var(--ink)"></i>Scenario (solid bar)</span>`;
+  $("#breakeven").innerHTML=soilchart([{lbl:"Baseline",sh:soilShare(state.b,mb,g)},{lbl:"Scenario",sh:soilShare(state.s,ms,g)}],bw);
+  { const sh=soilShare(state.s,ms,g), within=sh.claim<=sh.real*1.001, enough=sh.ha<=state.s.area;
+    $("#be-stats").innerHTML=`<div class="stat ${enough?"ok":"bad"}"><span class="lab">Land needed for net zero</span><b>${isFinite(sh.ha)?fmt(sh.ha,0)+" ha":"Not possible"}</b><small>You have ${fmt(state.s.area,0)} ha</small></div>
+      <div class="stat ${sh.claim===0?"":(within?"ok":"bad")}"><span class="lab">Claim check</span><b>${sh.claim===0?"No claim":(within?"Realistic":"Too high")}</b><small>${sh.claim===0?"No soil carbon counted":"Claims "+fmt(sh.claim,0)+"%, limit "+fmt(sh.real,0)+"%"}</small></div>`; }
+
+  const fl=[...fb,...fs];
+  // scenario-level notes
+  if(state.s.cows<state.b.cows) fl.push(["info",`The scenario runs ${fmt(state.b.cows-state.s.cows)} fewer cows. Farm emissions fall, but compare emissions per kg live weight: if national demand is simply met from another farm, the atmosphere sees little change.`,"Thompson et al. 2025; Sabia et al. 2025 (functional units)"]);
+  if(g.metric==="gwpstar") fl.push(["info",`GWP* counts livestock methane by its change over 20 years, using a herd history that runs from 2005: the herd 20 years ago was ${fmt(state.b.herd20,0)}% of today, changing steadily to 2025. It credits herds that shrink and penalises herds that grow, and a farm with no history is charged about 4.5 times its methane in the first year. It is a warming equivalent, not an inventory figure, so report it alongside GWP100, never in place of it.`,"Smith et al. 2021; Cain et al. 2019; Thompson et al. 2025"]);
+  { const hd=ser.herd, tg=state.s.cows, c0=state.b.cows;
+    if(Math.abs(tg-c0)/Math.max(c0,1)>=0.03){ let yr=null; for(let t=0;t<NY;t++){ if(Math.abs(hd[t].cows-tg)/Math.max(tg,1)<0.03){ yr=Y0+t; break; } }
+      fl.push(["info",`The herd does not change overnight. From ${fmt(c0)} breeding cows today, the model reaches ${yr?"within 3% of "+fmt(tg)+" cows in "+yr:"fewer than "+fmt(Math.abs(tg-c0))+" cows short of "+fmt(tg)+" only after 2040"}. ${tg<c0?"Extra cows are culled over about two years, and the heifers already in the pipeline keep entering the herd.":"Rebuilding is limited by how many heifers are retained and how long they take to reach first calving."} This is why the years before then differ from the figure on each card.`,"d'Abbadie et al. 2024; Henn et al. 2023 (COHORTS)"]); } }
+  if(g.soil!=="exclude") fl.push(["info",`The soil range and the shaded band are indicative, not creditable. Gross footprint and net footprint are shown separately because soil carbon can reverse in a dry spell and, under a credit scheme, would carry its own permanence buffer.`,"IPCC 2019 Table 6.2; Verra AFOLU non permanence tool v4.2"]);
+  const eff = (mb.gross/mb.lw) - (ms.gross/ms.lw);
+  if(eff>0 && ms.lw>0) fl.push(["info",`Herd performance alone cuts gross intensity by ${fmt(eff*1000,1)} kg CO₂e per kg live weight sold, with no soil carbon assumption. This is the most defensible part of the scenario.`,"IPCC Tier 2; FAO (Conant 2010)"]);
+  if(state.b.burnHa>0||state.s.burnHa>0) fl.push(["info",`Veld fires count only CH₄ and N₂O. Fire-managed Afromontane grassland holds more soil carbon than plantations on the same land, so planting trees on grassland should not be entered as a credit.`,"Dlamini (Rhodes) in The Hidden Carbon Power of SA's Burned Grasslands; Prevôst et al. 2026"]);
+  { const dd=distOf(g), tt=dd&&TOPS[dd.name];
+    if(g.soil==="tier1"&&dd&&tt){ const useD=g.ref!=="regional", reg=REG[g.region].soc; fl.push(["info",useD?`Tier 1 uses the SoilGrids topsoil stock for ${dd.name}: ${fmt(tt[0],1)} t C/ha in the top 30 cm, against ${fmt(reg,0)} for the regional default (${sgn((tt[0]/reg-1)*100,0)}%). It is modelled, not measured, so confirm it with your own samples.`:`Tier 1 uses the regional default of ${fmt(reg,0)} t C/ha. SoilGrids models ${fmt(tt[0],1)} t C/ha for ${dd.name}.`,"ISRIC SoilGrids 2.0, organic carbon stock 0 to 30 cm"]); }
+    if(dd&&tt&&tt[2]>=50) fl.push([ms.soilC>0?"warn":"info",`${dd.name} is a dry district. In ${fmt(tt[2],0)}% of its cells the atlas whole profile figure is lower than the SoilGrids topsoil figure, which cannot be right, so the 1990 to 2018 trend is unreliable here. Rely on the topsoil value and on your own sampling.`,"Carbon Sinks Atlas 2018 compared with SoilGrids 0 to 30 cm"]); }
+  if(g.soil==="exclude") fl.push(["info",`Soil carbon is excluded. This is the comparable footprint for buyers and inventories; the break-even chart shows what a sequestration claim would have to prove.`,"Sabia et al. 2025; DESTiny (Reinecke et al. 2026)"]);
+  if(g.soil==="tier1") fl.push(["info",`Tier 1 counts the stock change over 20 years and then stops, so ${g.shape==="even"?"it is spread evenly":"the model front loads it on a curve"} and has used ${fmt(soilShape(Y1-Y0+1,g)*100,0)}% of the total by 2040. 2040 is a reporting cut off, not the point where the soil is full. Annual soil credits are not permanent income.`,"IPCC 2019; Conant et al. 2017; FAO (Conant 2010)"]);
+  $("#flags").innerHTML = fl.length? fl.map(([lv,t,w])=>`<li class="${lv}"><b class="tag">${lv==="bad"?"Fails":lv==="warn"?"Caution":"Note"}</b><span>${t}<span class="who">${w}</span></span></li>`).join("") : `<li class="info"><b class="tag">Note</b><span>No issues found.</span></li>`;
+  { const v=g.tlview==="year";
+    $("#tl-hint").textContent= (v?"Net emissions in each year, t CO₂e":"Running total since 2025, t CO₂e")+". Drag the dots to change the year.";
+    document.querySelectorAll("#timeline-panel [data-tl]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tl===(v?"year":"total"))));
+    const tw=Math.max(420,Math.floor($("#timeline").clientWidth)||640);
+    $("#timeline").innerHTML=tlchart(ser,g,tw);
+    $("#tl-read").innerHTML=tlread(ser,g);
+    $("#tl-key").innerHTML=(g.soil!=="exclude"&&ser.s.soil.some(x=>Math.abs(x)>1e-9)?`<i class="dash"></i>Scenario without soil carbon`:"")+(g.band?` <i style="background:var(--accent);opacity:.2"></i>5 to 95% range`:"");
+    $("#tl-note").textContent= g.soil==="exclude" ? "" : (g.soil==="tier1" ? "Soil carbon follows the Tier 1 20 year total, to 2044. 2040 is a cut off, not a limit." : "Soil carbon is counted over the 20 year window."); }
+  { const nb=fl.filter(f=>f[0]==="bad").length, nw=fl.filter(f=>f[0]==="warn").length, tb=$("#tab-badge");
+    tb.textContent= nb?nb+(nb>1?" fails":" fail"):(nw?nw+(nw>1?" cautions":" caution"):""); tb.className="tbadge"+(nb?" bad":""); }
+  last={mb,ms,ser,fl}; refreshPack();
+  { const sh=soilShare(state.s,ms,g), el=$("#be-sentence");
+    el.textContent= sh.claim>0 ? "The scenario says soil cancels "+fmt(sh.claim,0)+"% of the emissions. This land could manage up to "+fmt(sh.real,0)+"%." : "The scenario counts no soil carbon. This land could cancel up to "+fmt(sh.real,0)+"% at best.";
+    el.style.color="var(--ink)";
+    const pl=$("#be-pill"), within0=sh.claim<=sh.real*1.001;
+    pl.className="pill "+(sh.claim===0?"none":(within0?"ok":"bad")); pl.textContent= sh.claim===0?"No claim":(within0?"Realistic":"Too high"); }
+  const sb=state.s, bb=state.b, on={
+    eff: sb.weanPct>=78&&sb.heiferAge<=26&&sb.mort<=2.5&&sb.weanWt>=215,
+    cap: ms.haLsu>=sb.cap*0.97,
+    graze: parseFloat(sb.fmgTgt)>parseFloat(sb.fmgNow)&&sb.seqFrac===100&&sb.cp>=7.5,
+    fire: sb.burnHa===0,
+    reset: Object.keys(bb).every(k=>String(bb[k])===String(sb[k]))
+  };
+  document.querySelectorAll("[data-preset]").forEach(b=>{const p=b.dataset.preset; const act=p==="reset"?on.reset:((p==="graze"||on[p])&&LEV[p].some(f=>String(sb[f])!==String(bb[f]))); b.setAttribute("aria-pressed",act?"true":"false");});
+  const gz=document.querySelector("[data-preset=graze]"), noFx=g.soil==="exclude"||g.soil==="measured"; gz.disabled=noFx; gz.title=noFx?"No effect with this soil carbon method":""; if(noFx) gz.setAttribute("aria-pressed","false");
+}
+
+// ---------- tabs ----------
+const TABS=["calc","report"];
+function showTab(name){ TABS.forEach(t=>{ const on=t===name; $("#tab-"+t).hidden=!on; const b=$("#tabbtn-"+t); b.setAttribute("aria-selected",String(on)); b.tabIndex=on?0:-1; });
+  if(name==="report") refreshPack(); else update(); window.scrollTo(0,0); }
+TABS.forEach((t,i)=>{ const b=$("#tabbtn-"+t); b.addEventListener("click",()=>showTab(t));
+  b.addEventListener("keydown",e=>{ if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ const n=TABS[(i+(e.key==="ArrowRight"?1:TABS.length-1))%TABS.length]; showTab(n); $("#tabbtn-"+n).focus(); e.preventDefault(); } }); });
+$("#cards").addEventListener("click",e=>{ if(e.target.closest("[data-goto]")) showTab("report"); });
+$("#cards").addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-goto]")){ e.preventDefault(); showTab("report"); } });
+// ---------- evidence pack ----------
+const TOOL_VERSION="Veld Carbon Ledger, method version 2026-11-23";
+const SOIL_NAMES={exclude:"Excluded (footprint only)",tier1:"IPCC Tier 1 stock change",rate:"Literature rate",measured:"Measured on farm"};
+function packData(){
+  const {mb,ms,ser,fl}=last, g=state.g, B=state.b, S=state.s, dd=distOf(g), r=REG[g.region], star=g.metric==="gwpstar", GC=g.ar==="ar5"?28:27, GN=g.ar==="ar5"?265:273;
+  const useD=g.soil==="tier1"&&g.ref!=="regional"&&dd&&TOPS[dd.name];
+  const refTxt=g.soil!=="tier1"?"Not used by this soil method":(useD?`SoilGrids 2.0 district topsoil, 0 to 30 cm, ${dd.name}: ${socRef(g).toFixed(1)} t C/ha (modelled, not measured)`:`Regional default, ${r.name}: ${socRef(g)} t C/ha`);
+  const settings=[
+    ["Scenario",(scnName()?scnName()+", ID ":"ID ")+scnId(g,B,S)],["Region",r.name],["District",dd?dd.name+", "+dd.prov:"None"],
+    ["Methane metric",star?"GWP* (Smith, Cain and Allen 2021 form), livestock methane only; fire methane, N2O and CO2 at GWP100":"GWP100"],
+    ["Climate values",g.ar==="ar5"?"AR5 (CH4 28, N2O 265)":"AR6 (CH4 27, N2O 273)"],
+    ["Soil carbon method",SOIL_NAMES[g.soil]+(g.soil==="rate"?": "+(g.rate==="regional"?"upper end of regional band":RATES[g.rate].name):"")],
+    ["Reference soil carbon",refTxt],
+    ["Soil response shape",g.soil==="exclude"?"Not applicable":(g.shape==="even"?"Even over 20 years":"Curve toward a new balance, 95% of the response in "+g.t95+" years, same 20 year total")],
+    ["Years to phase in changes",String(g.ramp)],["Grid emissions 2025, kg CO2e/kWh",String(g.gridStart)],["Grid emissions fall per year, %",String(g.gridDecl)],
+    ["Herd history for GWP*",star?"Herd 20 years ago was "+B.herd20+"% of today, changing steadily to 2025":"Not used"],
+    ["Uncertainty range",g.band?"300 random runs, fixed seed, 5th to 95th percentile":"Off"]
+  ];
+  const boundary={included:["Enteric methane","Dung and urine methane and nitrous oxide on veld","Veld fire methane and nitrous oxide (grass CO2 treated as regrowing)","Purchased feed, concentrate, hay and licks","Diesel and grid electricity","Fertiliser and its nitrous oxide"],
+    excluded:["Purchased animals (bulls, replacement heifers)","Transport after the farm gate, feedlot, processing","Machinery and infrastructure manufacture","Land use change","Water, biodiversity and other impacts"],
+    statement:"Farm gate cow and calf operation on veld. Emissions and soil carbon removals are reported separately. Soil carbon is an estimate, not creditable, and it is not netted into the gross footprint."};
+  const lines=[]; CATS.forEach(([k,n])=>lines.push({item:n,unit:"t CO2e per year",b:mb.t[k],s:ms.t[k]}));
+  const steady={rows:lines, gross:{b:mb.gross,s:ms.gross}, soil:{b:mb.soil,s:ms.soil}, net:{b:mb.net,s:ms.net},
+    note:star?"Steady state card figures use the herd 20 years ago as a fixed GWP* factor. The projection below builds GWP* year by year.":"Steady state once the changes are fully in place."};
+  const intens=[
+    {item:"Gross per kg live weight sold",unit:"kg CO2e/kg",b:mb.gross/Math.max(mb.lw,1)*1000,s:ms.gross/Math.max(ms.lw,1)*1000},
+    {item:"Net per kg live weight sold",unit:"kg CO2e/kg",b:mb.net/Math.max(mb.lw,1)*1000,s:ms.net/Math.max(ms.lw,1)*1000},
+    {item:"Gross per hectare",unit:"t CO2e/ha/yr",b:mb.gross/Math.max(B.area,1),s:ms.gross/Math.max(S.area,1)},
+    {item:"Net per hectare",unit:"t CO2e/ha/yr",b:mb.net/Math.max(B.area,1),s:ms.net/Math.max(S.area,1)},
+    {item:"Gross per breeding cow",unit:"t CO2e/cow/yr",b:mb.gross/Math.max(B.cows,1),s:ms.gross/Math.max(S.cows,1)},
+    {item:"Live weight sold",unit:"t per year",b:mb.lw/1000,s:ms.lw/1000},
+    {item:"Stocking",unit:"ha per LSU",b:mb.haLsu,s:ms.haLsu}];
+  const proj=[]; for(let t=0;t<NY;t++){ const bd=ser.bands; proj.push({year:Y0+t,
+    b_gross:ser.b.gross[t],b_soil:ser.b.soil[t],b_net:ser.b.net[t],b_cum:ser.b.cum[t],
+    s_gross:ser.s.gross[t],s_soil:ser.s.soil[t],s_soil_least:ser.s.soilLeast[t],s_soil_most:ser.s.soilMost[t],s_net:ser.s.net[t],s_cum:ser.s.cum[t],
+    b_cum_p5:bd?bd.b.cum[t][0]:null,b_cum_p95:bd?bd.b.cum[t][2]:null,s_cum_p5:bd?bd.s.cum[t][0]:null,s_cum_p95:bd?bd.s.cum[t][2]:null,cows:ser.herd[t].cows}); }
+  const inputs=[]; FIELDS.forEach(f=>{ if(!f.id||f.once||f.econ) return; if(f.only&&f.only!==g.soil) return;
+    const val=(st,k)=>f.sel?(f.sel.find(o=>o[0]===String(st[k]))||[0,st[k]])[1]:st[k];
+    const tag=(st)=>{ const d=f.reg?r[f.reg]:f.b; return String(st[f.id])===String(d)?"default":"changed from default"; };
+    inputs.push({id:f.id,item:f.l,unit:f.u||"",b:val(B,f.id),s:val(S,f.id),b_tag:tag(B),s_tag:tag(S)}); });
+  inputs.push({id:"herd20",item:"Herd size 20 years ago, both columns",unit:"% of now",b:B.herd20,s:B.herd20,b_tag:String(B.herd20)==="100"?"default":"changed from default",s_tag:""});
+  const factors=[
+    ["Enteric methane","IPCC 2019 Tier 2: dry matter intake as % of live weight, gross energy 18.45 MJ/kg DM, Ym 7.0% if digestibility is 62% or lower and 6.3% above, 55.65 MJ/kg CH4"],
+    ["Dung and urine methane","B0 0.13, methane density 0.67 kg/m3, MCF 0.47%, volatile solids from digestibility with 8% ash"],
+    ["Dung and urine N2O","Nitrogen retention 7%, EF3 PRP 0.004, volatilisation 21% at EF 0.010, leaching "+(r.leach?(r.leach*100).toFixed(0)+"% at EF 0.011":"none in this region")],
+    ["Veld fire","Fuel load "+r.fuel+" t/ha, combustion factor 0.74, CH4 2.3 g/kg, N2O 0.21 g/kg"],
+    ["Purchased inputs","Concentrate 1.2 and hay 0.2 kg CO2e/kg DM, lick 0.8 kg CO2e/kg, diesel 2.68 kg CO2/L, fertiliser 4 kg CO2e/kg N plus field N2O"],
+    ["Global warming potentials",`CH4 ${GC}, N2O ${GN} (${g.ar==="ar5"?"AR5":"AR6"})`+(star?"; GWP* = "+GC+" x (4.53 x E(t) minus 4.25 x E(t minus 20))":"")],
+    ["Herd","Annual cohort model from today's herd, replacement rate as cow exit rate, heifer pipeline spread around the age at first calving, extra cows culled over about two years"],
+    ["Soil carbon",g.soil==="tier1"?"IPCC 2019 Tier 1: area x reference stock x (FMG target minus FMG now), counted over 20 years; error ranges from IPCC Table 6.2 (two standard deviations, shown as about a 90% range); the 0.95 error is from the 2006 guidelines":(g.soil==="exclude"?"Excluded":"Annual rate counted over 20 years; range assumed at plus or minus 50%")],
+    ["Uncertainty draws","Ym plus or minus 20%, manure methane plus or minus 30% with B0 plus or minus 15%, N2O factors by a factor of 2 (all drawn once per run); FMG errors by class; veld fire area and soil response drawn each year"]];
+  return {tool:TOOL_VERSION, generated:new Date().toISOString().slice(0,10), settings, boundary, steady, intensities:intens, projection:proj, inputs, factors,
+    checks:fl.map(([lv,t,w])=>({level:lv==="bad"?"fails":lv==="warn"?"caution":"note",text:t,source:w})),
+    statements:["Soil carbon is indicative and not creditable. It is not a verified removal.","Emissions and removals are shown separately.","Results come from a model, not from measurement of this farm.","This pack records the tool's method and settings so another person can repeat the run."]};
+}
+function packHTML(p){
+  const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+  const f=(v,d=0)=>fmt(v,d).replace(/^-/,"−"), f1=v=>f(v,Math.abs(v)<10?2:1);
+  const tbl=(head,rows)=>{ const num=rows.length?rows[0].map(c=>typeof c==="number"):[]; return `<table><thead><tr>${head.map((h,i)=>`<th${num[i]?' class="n"':""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td${num[i]?' class="n"':""}>${typeof c==="number"?f1(c):esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`; };
+  const tblN=(head,rows,spec)=>`<table><thead><tr>${head.map((h,i)=>`<th${i in spec?' class="n"':""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td${i in spec?' class="n"':""}>${typeof c==="number"?(spec[i]==="auto"?f(c,c%1?2:0):f(c,spec[i])):esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const nr=(x)=>[x.item,x.unit,x.b,x.s];
+  return `<h1>Evidence pack</h1><p class="m">${esc(p.tool)}. Generated ${esc(p.generated)}.</p>
+  <h2>Statements</h2><ul>${p.statements.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
+  <h2>Settings</h2>${tbl(["Setting","Value"],p.settings)}
+  <h2>Boundary</h2><p>${esc(p.boundary.statement)}</p><p><b>Included:</b> ${p.boundary.included.map(esc).join("; ")}.</p><p><b>Not included:</b> ${p.boundary.excluded.map(esc).join("; ")}.</p>
+  <h2>Results, baseline and scenario</h2><p class="m">${esc(p.steady.note)}</p>
+  ${tbl(["Source","Unit","Baseline","Scenario"],[...p.steady.rows.map(nr),["Gross emissions","t CO2e per year",p.steady.gross.b,p.steady.gross.s],["Soil carbon removal (estimate, not creditable)","t CO2e per year",p.steady.soil.b,p.steady.soil.s],["Net","t CO2e per year",p.steady.net.b,p.steady.net.s]])}
+  <h2>Intensities</h2>${tbl(["Measure","Unit","Baseline","Scenario"],p.intensities.map(nr))}
+  <h2>Year by year, 2025 to 2040 (t CO2e)</h2>${tbl(["Year","Base gross","Base soil","Base net","Base running","Scen gross","Scen soil","Soil least","Soil most","Scen net","Scen running","Running 5%","Running 95%"],p.projection.map(y=>[String(y.year),y.b_gross,y.b_soil,y.b_net,y.b_cum,y.s_gross,y.s_soil,y.s_soil_least,y.s_soil_most,y.s_net,y.s_cum,y.s_cum_p5==null?"Off":y.s_cum_p5,y.s_cum_p95==null?"Off":y.s_cum_p95]))}
+  <h2>Inputs</h2>${tbl(["Input","Unit","Baseline","Scenario","Baseline status","Scenario status"],p.inputs.map(x=>[x.item,x.unit,x.b,x.s,x.b_tag,x.s_tag]))}
+  <h2>Factors and method</h2>${tbl(["Item","Detail"],p.factors)}
+  <h2>Checks</h2><ul>${p.checks.map(c=>`<li><b>${esc(c.level)}.</b> ${esc(c.text)} <span class="m">(${esc(c.source)})</span></li>`).join("")}</ul>`;
+}
+function packMsg(t){ const e=$("#pk-msg"); e.textContent=t; setTimeout(()=>{ if(e.textContent===t) e.textContent=""; },5000); }
+$("#pk-print").addEventListener("click",()=>{ if(!last) return; $("#pack-print").innerHTML=packHTML(packData()); document.body.classList.add("print-pack"); const done=()=>document.body.classList.remove("print-pack"); window.addEventListener("afterprint",done,{once:true}); try{ window.print(); }catch(e){ done(); packMsg("Printing is blocked here. Open the page in its own tab and try again."); } });
+function refreshPack(){ if(typeof scnIdShow==="function") scnIdShow(); const d=$("#pk-det"); if(d&&d.open&&last) $("#pk-prev").innerHTML=packHTML(packData()); }
+$("#pk-det").addEventListener("toggle",refreshPack);
+$("#scn-name").addEventListener("input",refreshPack);
+
+// ---------- scenario save, load and code ----------
+const SCN_G_KEYS=["region","metric","soil","rate","district","ref","ar","ramp","shape","t95","gridStart","gridDecl"];
+function scnId(g,b,s,e){ e=e||state.e; const o={}; SCN_G_KEYS.forEach(k=>o[k]=String(g[k])); const bs={},ss={}; Object.keys(b).sort().forEach(k=>bs[k]=b[k]); Object.keys(s).sort().forEach(k=>ss[k]=s[k]);
+  const es={}; Object.keys(e).sort().forEach(k=>es[k]=e[k]); const t=JSON.stringify([o,bs,ss,es]); let h=0x811c9dc5; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h.toString(16).padStart(8,"0").toUpperCase(); }
+function scnName(){ return ($("#scn-name").value||"").trim().slice(0,80); }
+function scnObject(){ const g=state.g, o={}; SCN_G_KEYS.concat(["year","tlview","band"]).forEach(k=>o[k]=g[k]);
+  return {app:"veld-carbon-ledger", schema:1, tool:TOOL_VERSION, saved:new Date().toISOString().slice(0,10), name:scnName(), id:scnId(g,state.b,state.s), settings:o, baseline:JSON.parse(JSON.stringify(state.b)), scenario:JSON.parse(JSON.stringify(state.s)), economics:JSON.parse(JSON.stringify(state.e))}; }
+function scnChanges(){ const out=[]; FIELDS.forEach(f=>{ if(!f.id) return; const d=f.b!=null?f.b:(f.reg?REG[state.g.region][f.reg]:undefined), b=state.b[f.id], s=state.s[f.id]; if(String(b)!==String(d)||String(s)!==String(b)) out.push({input:f.l,unit:f.u,default:d,baseline:b,scenario:s}); }); return out; }
+function b64e(t){ const by=new TextEncoder().encode(t); let s=""; by.forEach(c=>s+=String.fromCharCode(c)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function b64d(t){ const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")); const by=new Uint8Array(s.length); for(let i=0;i<s.length;i++) by[i]=s.charCodeAt(i); return new TextDecoder().decode(by); }
+const SCN_DEF_G={region:"highveld",metric:"gwp100",soil:"tier1",rate:"fao",district:"",ref:"district",year:2030,tlview:"total",ar:"ar6",ramp:4,shape:"curve",t95:20,gridStart:0.94,gridDecl:2,band:true};
+const TOOL_PRE="Veld Carbon Ledger, method version ";
+function fdef(f,region){ return f.b!=null?f.b:(f.reg&&REG[region]?REG[region][f.reg]:undefined); }
+function scnPack(o){ const I=o.settings, c={a:1}, gd={}, bd={}, sd={};
+  if(o.name) c.n=o.name; c.d=o.saved; c.t=String(o.tool).startsWith(TOOL_PRE)?o.tool.slice(TOOL_PRE.length):o.tool; c.i=o.id;
+  Object.keys(I).forEach(k=>{ if(String(I[k])!==String(SCN_DEF_G[k])) gd[k]=I[k]; });
+  FIELDS.forEach(f=>{ if(!f.id) return; const b=o.baseline[f.id], s=o.scenario[f.id]; if(String(b)!==String(fdef(f,I.region))) bd[f.id]=b; if(String(s)!==String(b)) sd[f.id]=s; });
+  const ed={}; EF.forEach(f=>{ if(f.id&&o.economics&&String(o.economics[f.id])!==String(f.v)) ed[f.id]=o.economics[f.id]; }); c.g=gd; c.b=bd; c.s=sd; c.e=ed; return c; }
+function scnUnpack(c){ const I=Object.assign({},SCN_DEF_G,c.g||{}), B={}, S={};
+  FIELDS.forEach(f=>{ if(!f.id) return; const d=fdef(f,I.region); if(d!==undefined) B[f.id]=d; });
+  Object.assign(B,c.b||{}); Object.assign(S,B,c.s||{});
+  return {app:"veld-carbon-ledger", schema:1, tool:TOOL_PRE+(c.t||""), saved:c.d, name:c.n||"", id:c.i, settings:I, baseline:B, scenario:S, economics:Object.assign(Object.fromEntries(EF.filter(f=>f.id).map(f=>[f.id,f.v])),c.e||{})}; }
+function scnCode(){ return "VCL1."+b64e(JSON.stringify(scnPack(scnObject()))); }
+function scnParse(text){ let t=String(text||"").trim(); if(!t) throw new Error("Nothing to load."); t=t.replace(/\s+/g,t[0]==="{"?" ":"");
+  let o; try{ if(t[0]==="{") o=JSON.parse(t); else if(/^VCL1\./.test(t)){ const c=JSON.parse(b64d(t.slice(5))); if(!c||c.a!==1) throw 0; o=scnUnpack(c); } else throw 0; }catch(e){ throw new Error("This is not a scenario from this tool."); }
+  if(!o||o.app!=="veld-carbon-ledger"||!o.settings||!o.baseline||!o.scenario) throw new Error("This is not a scenario from this tool.");
+  if(o.schema!==1) throw new Error("This scenario was made by a newer version of the tool."); return o; }
+function scnClean(o){ const g=Object.assign({},state.g), warn=[], I=o.settings||{};
+  const pick=(k,ok)=>{ if(I[k]!=null&&ok(I[k])) g[k]=I[k]; else if(I[k]!=null) warn.push(k); };
+  const num=(k,lo,hi)=>pick(k,v=>typeof v==="number"&&isFinite(v)&&v>=lo&&v<=hi);
+  pick("region",v=>!!REG[v]); pick("metric",v=>v==="gwp100"||v==="gwpstar"); pick("soil",v=>!!SOIL_NAMES[v]); pick("rate",v=>!!RATES[v]);
+  pick("ref",v=>v==="district"||v==="regional"); pick("ar",v=>v==="ar5"||v==="ar6"); pick("shape",v=>v==="curve"||v==="even"); pick("tlview",v=>v==="total"||v==="year");
+  num("ramp",0,15); num("t95",1,40); num("gridStart",0,2); num("gridDecl",-10,20); num("year",2025,2040); if(typeof I.band==="boolean") g.band=I.band;
+  g.district=(I.district===""||(String(I.district).match(/^\d+$/)&&+I.district<DIST.length))?String(I.district):""; 
+  const grab=src=>{ const out={}; FIELDS.forEach(f=>{ if(!f.id) return; const v=src[f.id], d=f.b!=null?f.b:(f.reg?REG[g.region][f.reg]:undefined); if(typeof d==="number"){ if(typeof v==="number"&&isFinite(v)) out[f.id]=v; else{ out[f.id]=d; if(v!=null) warn.push(f.id); } } else { out[f.id]=(typeof v==="string"&&v)?v:d; } }); return out; };
+  const E={}; EF.forEach(f=>{ if(!f.id) return; const v=(o.economics||{})[f.id]; if(typeof v==="number"&&isFinite(v)&&v>=0&&v<=1e9) E[f.id]=v; else { E[f.id]=f.v; if(v!=null) warn.push(f.id); } });
+  return {g,b:grab(o.baseline),s:grab(o.scenario),e:E,warn}; }
+function applyScenario(o){ const c=scnClean(o); const sum=scnId(c.g,c.b,c.s,c.e);
+  Object.assign(state.g,c.g); Object.assign(state.b,c.b); Object.assign(state.s,c.s); Object.assign(state.e,c.e); state.s.herd20=state.b.herd20;
+  gr.value=state.g.region; $("#g-metric").value=state.g.metric; $("#g-soil").value=state.g.soil; rs.value=state.g.rate; gd.value=state.g.district; gref.value=state.g.ref; gy.value=state.g.year; gyo.textContent=state.g.year;
+  [["p-ar","ar","s"],["p-shape","shape","s"],["p-ramp","ramp","n"],["p-t95","t95","n"],["p-grid","gridStart","n"],["p-decl","gridDecl","n"],["p-band","band","b"]].forEach(([id,k,t])=>{ const el=document.getElementById(id); if(t==="b") el.checked=!!state.g[k]; else el.value=state.g[k]; });
+  $("#scn-name").value=o.name||""; buildRows(); update(); save();
+  const notes=[]; if(o.id&&o.id!==sum) notes.push("It was edited after it was saved, so the scenario ID changed."); if(o.tool&&o.tool!==TOOL_VERSION) notes.push("It was saved with a different method version ("+o.tool.replace(/^Veld Carbon Ledger, method version /,"")+"), so numbers may differ."); if(c.warn.length) notes.push(c.warn.length+" value"+(c.warn.length===1?" was":"s were")+" out of range and reset to defaults.");
+  return notes; }
+function scnMsg(t,bad){ const e=$("#scn-msg"); e.textContent=t; e.className="hint"+(bad?" bad":""); }
+function scnIdShow(){ const e=$("#scn-id"); if(e) e.textContent="Scenario ID "+scnId(state.g,state.b,state.s); }
+function scnLoadText(text){ try{ const o=scnParse(text); const notes=applyScenario(o); showTab("calc"); scnMsg(("Loaded"+(o.name?" "+o.name:"")+". "+notes.join(" ")).trim()); }catch(e){ scnMsg(e.message,true); } }
+$("#scn-copy").addEventListener("click",async()=>{ const code=scnCode(); const ta=$("#scn-code"); ta.value=code; $("#scn-det").open=true;
+  try{ await navigator.clipboard.writeText(code); scnMsg("Code copied. Anyone can paste it into Load from code."); }catch(e){ ta.focus(); ta.select(); scnMsg("Copy the code from the box below."); } });
+$("#scn-load-code").addEventListener("click",()=>scnLoadText($("#scn-code").value));
+$("#scn-file").addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; if(f.size>200000){ scnMsg("That file is too large to be a scenario.",true); return; } const r=new FileReader(); r.onload=()=>scnLoadText(r.result); r.onerror=()=>scnMsg("The file could not be read.",true); r.readAsText(f); });
+(async()=>{ let dl=null; try{ dl=await claude.use("downloads"); }catch(e){} const b=$("#scn-save"); b.hidden=false;
+  b.addEventListener("click",async()=>{ const o=scnObject(); o.changes=scnChanges(); const nm=(o.name||"scenario").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"")||"scenario", fn="veld_"+nm+"_"+o.id+".json", data=JSON.stringify(o,null,2);
+    try{ if(dl) await dl.save({filename:fn,data}); else { const u=URL.createObjectURL(new Blob([data],{type:"application/json"})), a=document.createElement("a"); a.href=u; a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); } scnMsg("Scenario file saved."); }catch(e){ scnMsg("The file was not saved. You can copy the code instead.",true); } }); })();
+
+// ---------- presets ----------
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+  const s=state.s, k=b.dataset.preset;
+  if(k!=="reset" && b.getAttribute("aria-pressed")==="true"){
+    LEV[k].forEach(f=>{s[f]=state.b[f];}); buildRows(); update(); return;
+  }
+  if(k==="reset") Object.assign(s, JSON.parse(JSON.stringify(state.b)));
+  if(k==="eff"){ s.weanPct=Math.max(s.weanPct,78); s.heiferAge=Math.min(s.heiferAge,26); s.mort=Math.min(s.mort,2.5); s.weanWt=Math.max(s.weanWt,215); }
+  if(k==="cap"){ // scale cows so stocking meets capacity
+    for(let i=0;i<30;i++){ const m=model(s,state.g); const ratio=(s.area/s.cap)/m.lsu; s.cows=Math.max(5,Math.round(s.cows*ratio)); }
+  }
+  if(k==="graze"){ s.fmgTgt = ({"0.70":"0.95","0.95":"1.00","1.00":"1.14","1.14":"1.14"})[String(s.fmgNow)]; s.seqFrac=100; s.cp=Math.max(s.cp,7.5); }
+  if(k==="fire"){ s.burnHa=0; }
+  buildRows(); update();
+}));
+
+// ---------- sources ----------
+const SRC=[
+ ["Räsänen et al. — Carbon balance of a grazed savanna grassland, Welgegund","Three-year flux record on a cattle-grazed Highveld savanna: −85, +67 and +139 g C/m²/yr. Basis for the year-to-year variability warning."],
+ ["Prevôst, Hawkins & Cramer (2026) — Do SA restoration projects overpromise?","SA lost 9–15% of topsoil SOC; recovery potential is in mesic north-east, little in arid zones. Shapes the regional plausibility bands."],
+ ["Reinecke et al. (2026) — DESTiny SA pasture dairy","Tier 2 + biogenic carbon balance on Garden Route farms; input emission factors for feed. Its SOC is inferred from carbon flux, not sampled, which is why measured mode is offered."],
+ ["Thompson et al. (2025) — Is climate neutral possible for US beef & dairy?","GWP* and warming-neutral framing; the metric toggle and herd-history input."],
+ ["Sabia et al. (2025) — Podolian beef in marginal areas","Pasture sequestration cut GWP by ~39% (20.7 → 12.3 kg CO₂e/kg LW). Shows why live weight, carcass and hectare functional units all need reporting."],
+ ["Conant (2010), FAO — Carbon sequestration in grassland systems","Improved grazing averages 0.35 t C/ha/yr globally, more in moist regions. Used as a reference line, not a default."],
+ ["Ghosh & Mahanta (2014) — Carbon sequestration in grassland systems","Overgrazing as the main driver of grassland SOC loss; supports the stocking-rate check."],
+ ["Grasslands as a Carbon Store (2023)","~60% of grassland soil carbon lies below 30 cm; shallow sampling underestimates it. Drives the sampling-depth check."],
+ ["Civil Eats / One Earth — Can responsible grazing make beef climate-neutral?","Reports the Stanley AMP result (3.59 t C/ha/yr). Included as a selectable rate so the tool can show why it fails on SA veld."],
+ ["The Hidden Carbon Power of SA's Burned Grasslands","Fire-managed Drakensberg grassland stores more carbon than afforestation. Informs the fire treatment and the no-tree-credit note."],
+ ["IPCC (2019) Refinement, Vol 4 Ch 6 and Ch 10","Tier 1 grassland factors and their errors (Table 6.2), and the annual average population per class that the cohort loop produces for the Tier 2 calculation."],
+ ["Smith, Cain & Allen (2021); Cain et al. (2019) — GWP*","The 4.53 and 4.25 coefficients and the 20 year lookback behind the year by year GWP* series."],
+ ["d'Abbadie et al. (2024); Henn et al. (2023) — herd dynamics","A self replacing herd needed 10 to 12 years to rebuild after destocking, and class level cohorts reproduced Irish cattle emissions within 1.8%. Basis for the cohort loop."],
+ ["Conant et al. (2017) — grassland management and soil carbon","Sequestration was fastest early after a practice began and depended strongly on climate. Basis for the front loaded soil curve option."],
+ ["ISRIC SoilGrids 2.0 — organic carbon stock, 0 to 30 cm","Modelled topsoil carbon at 250 m for the whole country. Averaged by district it supplies the Tier 1 reference stock, in place of the regional default, when a district is chosen."],
+ ["Carbon Sinks Atlas (CSIR for DEA) — total soil organic carbon, 1990, 2014, 2018","Whole profile district averages behind the district map and the trend check. Changes between years come from land cover adjustment of one modelled base, so they are not measured."],
+];
+$("#sources").innerHTML=SRC.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("");
+
+let rz; window.addEventListener("resize",()=>{clearTimeout(rz); rz=setTimeout(update,150);});
+$("#detail-toggle").addEventListener("click",()=>{const c=$("#cards").classList.toggle("detail"); $("#detail-toggle").textContent=c?"Hide detail":"Show more detail"; $("#detail-toggle").setAttribute("aria-expanded",c?"true":"false");});
+buildRows(); update();
+})();
+</script>
+
+</body></html>
