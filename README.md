@@ -74,5 +74,5 @@ The custom domain is a DNS only CNAME record in Cloudflare pointing `ledger` at 
 
 ## Model notes
 
-- Choosing a district changes only the reference soil carbon stock used by the Tier 1 soil method. With the default inputs veld condition does not change, so the soil term is zero for every district; the district shows an effect once the condition in 20 years differs from now.
+- Choosing a district changes only the reference soil carbon stock used by the Tier 1 soil method. The scenario column defaults to Nominal veld condition in 20 years against Fair now, so the soil term is non zero and changing district visibly moves it. The baseline column stays Fair to Fair, so its soil term is zero.
 - Choosing a district does not change the region. Gross emissions use the region's leaching, fire fuel load and digestibility.

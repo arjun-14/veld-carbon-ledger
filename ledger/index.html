@@ -549,7 +549,7 @@ const FIELDS = [
 const $ = s=>document.querySelector(s);
 const EF=[];
 const state = {g:{region:"highveld",metric:"gwp100",soil:"tier1",rate:"fao",district:"",ref:"district",year:2030,tlview:"total",ar:"ar6",ramp:4,shape:"curve",t95:20,gridStart:0.94,gridDecl:2,band:true}, b:{}, s:{}};
-FIELDS.forEach(f=>{ if(f.id){ state.b[f.id]=f.b; state.s[f.id]=f.b; }});
+FIELDS.forEach(f=>{ if(f.id){ state.b[f.id]=f.b; state.s[f.id]=f.id==="fmgTgt"?f.s:f.b; }});
 state.e={}; EF.forEach(f=>{ if(f.id) state.e[f.id]=f.v; });
 function applyRegionDefaults(force){
   const r=REG[state.g.region];
