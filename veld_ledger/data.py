@@ -28,7 +28,7 @@ FIELDS = [
     ("cows", 300, None), ("cowWt", 450, None), ("bullRatio", 25, None), ("weanPct", 62, None),
     ("weanWt", 200, None), ("weanAge", 7, None), ("replRate", 16, None), ("mort", 4, None),
     ("heiferAge", 36, None),
-    ("area", 1800, None), ("cap", None, "reg"), ("de", None, "reg"), ("cp", 7, None),
+    ("area", 2100, None), ("cap", None, "reg"), ("de", None, "reg"), ("cp", 7, None),
     ("dmi", 2.2, None), ("burnHa", 300, None),
     ("fmgNow", "0.95", "sel"), ("fmgTgt", "0.95", "sel"), ("seqFrac", 0, None),
     ("measRate", 0, None), ("measDepth", 30, None),
