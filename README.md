@@ -1,12 +1,99 @@
-# AI for Sustainable Livestock Systems Lab
+<div align="center">
 
-Work for Dr. Karun Kaniyamattam's lab, Texas A&M AgriLife Research.
+# 🌿 Bonsmara VELD
 
-## Veld Carbon Ledger
+### Visualizing Emissions and Livestock Decisions
 
-A greenhouse gas calculator for South African beef herds. It covers IPCC 2019 Tier 2 emissions, a cohort herd model, soil carbon by four methods (Tier 1 stock change, literature rate, measured on farm, excluded), a 2025 to 2040 projection with an optional GWP* view, and a seeded Monte Carlo band (5th, 50th and 95th percentiles).
+**Compare how you farm today with a change, and test whether the carbon claim holds up.**
 
-Live at https://ledger.arjunadukathil.com.
+A greenhouse gas calculator built for South African beef herds.
+
+### [**▶ Try it live at ledger.arjunadukathil.com**](https://ledger.arjunadukathil.com)
+
+![IPCC 2019 Tier 2](https://img.shields.io/badge/IPCC_2019-Tier_2-2f7a45)
+![Python](https://img.shields.io/badge/Python-FastAPI_+_NumPy-3776ab)
+![Districts](https://img.shields.io/badge/districts-52-b5651d)
+![Projection](https://img.shields.io/badge/projection-2025_to_2040-5d7f99)
+
+<img src="screenshots/overview.png" alt="Bonsmara VELD with the calculation settings, the South African district map and the baseline and scenario results" width="100%">
+
+</div>
+
+## Why VELD?
+
+Soil carbon can make a beef farm look climate neutral on paper. VELD shows what stands behind that number. It keeps gross emissions and soil carbon apart, puts a range around the projection and flags claims that need more evidence.
+
+| | |
+|---|---|
+| 🐄 **A herd, not a headcount** | A cohort model carries cows and replacement heifers forward year by year, so herd changes take realistic time. |
+| 🗺️ **Local soil context** | Pick any of 52 districts on the map to use its modelled topsoil carbon as the Tier 1 reference. |
+| ⚖️ **Honest comparisons** | Baseline and scenario sit side by side, with GWP100 or GWP* for methane. |
+| 🌱 **Four soil carbon methods** | IPCC Tier 1 stock change, a literature rate, your own farm measurements, or none at all. |
+| 📉 **Uncertainty in plain sight** | A seeded Monte Carlo draws the 5 to 95% range, so the same inputs always give the same picture. |
+| 🧾 **Evidence you can hand over** | Save a scenario, share it as a code, or print an evidence pack for a buyer, adviser or auditor. |
+
+## 📸 A quick tour
+
+The screenshots below show a 300 cow Highveld herd in uMgungundlovu, with the **Herd efficiency** and **Planned grazing** levers switched on.
+
+### The verdict at a glance
+
+Each side gets a net figure, its parts and a credibility label. Here the scenario drops below zero, and VELD marks it **Needs evidence**.
+
+<img src="screenshots/cards.png" alt="Baseline card at 1,137 t CO2e per year marked Defensible, beside a scenario card at minus 113 marked Needs evidence" width="100%">
+
+### See where it comes from, and whether soil can cancel it
+
+<p align="center">
+<img src="screenshots/charts.png" alt="Emissions by source for baseline and scenario, and a chart of the share of emissions that soil carbon is claimed to cancel" width="75%">
+</p>
+
+### Look ahead to 2040
+
+Follow the running total or each single year. Drag across the chart to move through time. The wide band in this example shows how uncertain the soil carbon part is.
+
+<img src="screenshots/timeline.png" alt="Running total of net emissions from 2025 to 2040 with a 5 to 95 percent range" width="100%">
+
+### Benchmark your district
+
+<img src="screenshots/district-map.png" alt="Map of South African districts coloured by soil carbon change since 1990, with the topsoil reference for uMgungundlovu" width="100%">
+
+### Check the claim before you make it
+
+The report tab lists credibility checks with their sources, then packages the run for sharing.
+
+<img src="screenshots/report.png" alt="Report tab with credibility checks, scenario saving and the evidence pack" width="100%">
+
+### In your pocket
+
+<p align="center">
+<img src="screenshots/mobile.png" alt="Bonsmara VELD on a phone screen" width="300">
+</p>
+
+## 🚀 Get started in a minute
+
+1. Open [ledger.arjunadukathil.com](https://ledger.arjunadukathil.com).
+2. Choose your region and, if you like, your district.
+3. Enter your herd, land and inputs in the **Baseline** column.
+4. Pull a lever (**Herd efficiency**, **Stock to capacity**, **Planned grazing** or **No burning**) or edit the **Scenario** column yourself.
+5. Open **Report** to check the claim and save the evidence.
+
+## 🔬 The science inside
+
+* **Emissions:** IPCC 2019 Tier 2 for enteric methane, plus dung and urine, veld fires, bought feed, fuel, electricity and fertiliser.
+* **Methane over time:** GWP100 (AR6 or AR5 values), or GWP* following Smith, Cain and Allen (2021).
+* **Soil carbon:** reference stocks by region or from ISRIC SoilGrids 2.0 by district.
+* **Tested:** the Python model is checked against the original JavaScript reference across 31 scenarios and all 52 districts.
+
+> **Please note:** results are indicative. Soil carbon figures are not creditable, and regional defaults should be replaced with your own samples and local assessments before supporting any claim.
+
+## 🎓 About
+
+Built for Dr. Karun Kaniyamattam's AI for Sustainable Livestock Systems Lab, Texas A&M AgriLife Research.
+
+---
+
+# 🛠️ For developers
 
 The model runs in Python behind a FastAPI app. The page sends its inputs to the API and draws everything from the one response, so moving the year slider or dragging the chart does not call the API again.
 
@@ -20,6 +107,7 @@ The model runs in Python behind a FastAPI app. The page sends its inputs to the 
   - `app.py`: the FastAPI app.
 - `api/index.py`: the Vercel entry point.
 - `tests/monte_carlo/`: the Node copy of the original JavaScript model, kept as the reference. `run.js` compares 300, 1000 and 5000 runs across seeds; `one.js` shows the band for the fixed seed.
+- `screenshots/`: the images used in this README.
 - `tests/parity/`: tests that run the same inputs through the Node reference and the Python port.
 
 ## API
@@ -63,7 +151,7 @@ They check that:
 
 ## Deployment
 
-The app runs on Vercel Hobby. Vercel detects the FastAPI preset from `requirements.txt` and `api/index.py`, and sends every request to the app with its original path, so no `vercel.json` is needed. Do not add rewrites for `/api`: in this preset a rewrite passes the destination path to the app, which then returns 404. `.vercelignore` keeps the tests and local files out of the upload.
+The app runs on Vercel Hobby. The Vercel project is connected to this repository, so a push to `main` deploys to production and a push to any other branch gets a preview URL. Vercel detects the FastAPI preset from `requirements.txt` and `api/index.py`, and sends every request to the app with its original path, so no `vercel.json` is needed. Do not add rewrites for `/api`: in this preset a rewrite passes the destination path to the app, which then returns 404. `.vercelignore` keeps the tests and local files out of the upload.
 
 ```sh
 npx vercel deploy                 # preview deployment

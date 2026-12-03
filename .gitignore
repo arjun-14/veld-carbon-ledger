@@ -12,3 +12,4 @@ __pycache__/
 *.vrt
 ocs_0-30cm_mean/
 .vercel
+docs/
